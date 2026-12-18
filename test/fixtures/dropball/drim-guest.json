@@ -1,0 +1,1058 @@
+{
+ "key": "ot_kde3xwsjczq6qtd8jfpm",
+ "name": "Дрім 17:00",
+ "tournament": {
+  "key": "ot_kde3xwsjczq6qtd8jfpm",
+  "courts": [
+   {
+    "key": "c1",
+    "name": "1"
+   },
+   {
+    "key": "c2",
+    "name": "2"
+   },
+   {
+    "key": "c3",
+    "name": "3"
+   },
+   {
+    "key": "c4",
+    "name": "4"
+   }
+  ],
+  "divisions": [
+   {
+    "key": "od_fkthrwjqqc2vsybdjvyn",
+    "gender": "mixed",
+    "age": "all",
+    "name": null,
+    "name_custom": false,
+    "format": "groups_playoff",
+    "status": "completed",
+    "groups": [
+     {
+      "code": "A",
+      "size": 4,
+      "qualifiers": 2
+     },
+     {
+      "code": "B",
+      "size": 4,
+      "qualifiers": 2
+     }
+    ],
+    "lower_bracket": true,
+    "third_place": true
+   }
+  ]
+ },
+ "boards": [
+  {
+   "division": "od_fkthrwjqqc2vsybdjvyn",
+   "roster": {
+    "pairs": [
+     {
+      "key": "e6",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 1,
+      "captain": {
+       "key": "p10",
+       "name": "Євген С."
+      },
+      "partner": {
+       "key": "p11",
+       "name": "Володимир К."
+      }
+     },
+     {
+      "key": "e8",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 2,
+      "captain": {
+       "key": "p13",
+       "name": "Дима К."
+      },
+      "partner": {
+       "key": "p14",
+       "name": "Artem A."
+      }
+     },
+     {
+      "key": "e1",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 3,
+      "captain": {
+       "key": "p1",
+       "name": "Євген М."
+      },
+      "partner": {
+       "key": "p2",
+       "name": "Vladimir S."
+      }
+     },
+     {
+      "key": "e5",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 4,
+      "captain": {
+       "key": "p8",
+       "name": "Alexandr O."
+      },
+      "partner": {
+       "key": "p9",
+       "name": "Евгений П."
+      }
+     },
+     {
+      "key": "e3",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 5,
+      "captain": {
+       "key": "p5",
+       "name": "Андрій М."
+      },
+      "partner": {
+       "key": "p6",
+       "name": "Андрій К."
+      }
+     },
+     {
+      "key": "e2",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 6,
+      "captain": {
+       "key": "p3",
+       "name": "Serhii S."
+      },
+      "partner": {
+       "key": "p4",
+       "name": "Олексій К."
+      }
+     },
+     {
+      "key": "e11",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 7,
+      "captain": {
+       "key": "p12",
+       "name": "ArtIgOo"
+      },
+      "partner": {
+       "key": "p18",
+       "name": "Vlad L."
+      }
+     },
+     {
+      "key": "e9",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 8,
+      "captain": {
+       "key": "p7",
+       "name": "Вадим Д."
+      },
+      "partner": {
+       "key": "p15",
+       "name": "Oleksandr R."
+      }
+     }
+    ]
+   },
+   "draw": {
+    "division": "od_fkthrwjqqc2vsybdjvyn",
+    "groups": [
+     {
+      "code": "A",
+      "size": 4,
+      "qualifiers": 2,
+      "entries": [
+       "e6",
+       "e5",
+       "e3",
+       "e9"
+      ],
+      "manual_order": null
+     },
+     {
+      "code": "B",
+      "size": 4,
+      "qualifiers": 2,
+      "entries": [
+       "e8",
+       "e1",
+       "e2",
+       "e11"
+      ],
+      "manual_order": null
+     }
+    ],
+    "lower_group": null,
+    "matches": [
+     {
+      "key": "om_zz9wk5ir8vjx38fkbara",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 1,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e6",
+       "source": null
+      },
+      "b": {
+       "entry": "e9",
+       "source": null
+      },
+      "court": "c1",
+      "start_at": "2026-12-11T17:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 4
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": null,
+      "draw": true,
+      "placeholder": false
+     },
+     {
+      "key": "om_x4u4ukw92ku4yu9qxzqe",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 1,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e5",
+       "source": null
+      },
+      "b": {
+       "entry": "e3",
+       "source": null
+      },
+      "court": "c3",
+      "start_at": "2026-12-11T17:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e3",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_m29s6p8t52kc5mhe5jcp",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 2,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e6",
+       "source": null
+      },
+      "b": {
+       "entry": "e3",
+       "source": null
+      },
+      "court": "c1",
+      "start_at": "2026-12-11T17:15:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 6,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e6",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_t2d7zcsdf57zd8qfp32a",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 2,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e9",
+       "source": null
+      },
+      "b": {
+       "entry": "e5",
+       "source": null
+      },
+      "court": "c3",
+      "start_at": "2026-12-11T17:15:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 5,
+        "b": 2
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e9",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_x88fmuykqamheqnhftnz",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 3,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e6",
+       "source": null
+      },
+      "b": {
+       "entry": "e5",
+       "source": null
+      },
+      "court": "c1",
+      "start_at": "2026-12-11T17:30:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 8,
+        "b": 0
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e6",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_9n79pw78hib69djzbv5t",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 3,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "A",
+      "a": {
+       "entry": "e3",
+       "source": null
+      },
+      "b": {
+       "entry": "e9",
+       "source": null
+      },
+      "court": "c3",
+      "start_at": "2026-12-11T17:30:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 4
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": null,
+      "draw": true,
+      "placeholder": false
+     },
+     {
+      "key": "om_96wehzjehxhsy6ekbcdc",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 1,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e8",
+       "source": null
+      },
+      "b": {
+       "entry": "e11",
+       "source": null
+      },
+      "court": "c2",
+      "start_at": "2026-12-11T17:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 6,
+        "b": 4
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e8",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_9ku847b9iy7tua9fdesp",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 1,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e1",
+       "source": null
+      },
+      "b": {
+       "entry": "e2",
+       "source": null
+      },
+      "court": "c4",
+      "start_at": "2026-12-11T17:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 7,
+        "b": 2
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e1",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_gzjph4edvn98twcb9f29",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 2,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e8",
+       "source": null
+      },
+      "b": {
+       "entry": "e2",
+       "source": null
+      },
+      "court": "c2",
+      "start_at": "2026-12-11T17:15:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 5,
+        "b": 3
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e8",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_a8i5icsps4qha29bq7fq",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 2,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e11",
+       "source": null
+      },
+      "b": {
+       "entry": "e1",
+       "source": null
+      },
+      "court": "c4",
+      "start_at": "2026-12-11T17:15:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 4
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": null,
+      "draw": true,
+      "placeholder": false
+     },
+     {
+      "key": "om_hfqzzqve8nnrrnh48g8s",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 3,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e8",
+       "source": null
+      },
+      "b": {
+       "entry": "e1",
+       "source": null
+      },
+      "court": "c2",
+      "start_at": "2026-12-11T17:30:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 2,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e1",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_b9njdtv2eemg32az7qfz",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "group",
+      "round": 3,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": "B",
+      "a": {
+       "entry": "e2",
+       "source": null
+      },
+      "b": {
+       "entry": "e11",
+       "source": null
+      },
+      "court": "c4",
+      "start_at": "2026-12-11T17:30:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 1,
+        "b": 8
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e11",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_wdgzuub24m42uf32fdpx",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "playoff",
+      "round": 1,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e6",
+       "source": {
+        "kind": "group_place",
+        "group": "A",
+        "place": 1,
+        "match": null
+       }
+      },
+      "b": {
+       "entry": "e8",
+       "source": {
+        "kind": "group_place",
+        "group": "B",
+        "place": 2,
+        "match": null
+       }
+      },
+      "court": "c1",
+      "start_at": "2026-12-11T17:45:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 2,
+        "b": 6
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e8",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_a4z2f6tqtmzabbf7eczg",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "playoff",
+      "round": 1,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e1",
+       "source": {
+        "kind": "group_place",
+        "group": "B",
+        "place": 1,
+        "match": null
+       }
+      },
+      "b": {
+       "entry": "e9",
+       "source": {
+        "kind": "group_place",
+        "group": "A",
+        "place": 2,
+        "match": null
+       }
+      },
+      "court": "c2",
+      "start_at": "2026-12-11T17:45:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 2,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e9",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_2f525vywts8px4ksqbwe",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "playoff",
+      "round": 2,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e8",
+       "source": {
+        "kind": "winner",
+        "group": null,
+        "place": null,
+        "match": "om_wdgzuub24m42uf32fdpx"
+       }
+      },
+      "b": {
+       "entry": "e9",
+       "source": {
+        "kind": "winner",
+        "group": null,
+        "place": null,
+        "match": "om_a4z2f6tqtmzabbf7eczg"
+       }
+      },
+      "court": "c1",
+      "start_at": "2026-12-11T18:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 6,
+        "b": 2
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e8",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_m9qfmn8euf6mwf5fx4jc",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "playoff",
+      "round": 2,
+      "number": 2,
+      "third_place": true,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e6",
+       "source": {
+        "kind": "loser",
+        "group": null,
+        "place": null,
+        "match": "om_wdgzuub24m42uf32fdpx"
+       }
+      },
+      "b": {
+       "entry": "e1",
+       "source": {
+        "kind": "loser",
+        "group": null,
+        "place": null,
+        "match": "om_a4z2f6tqtmzabbf7eczg"
+       }
+      },
+      "court": "c2",
+      "start_at": "2026-12-11T18:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 6
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e1",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_fmtmnzfmwjh6bfmmkrew",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "lower",
+      "round": 1,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e3",
+       "source": {
+        "kind": "group_place",
+        "group": "A",
+        "place": 3,
+        "match": null
+       }
+      },
+      "b": {
+       "entry": "e2",
+       "source": {
+        "kind": "group_place",
+        "group": "B",
+        "place": 4,
+        "match": null
+       }
+      },
+      "court": "c3",
+      "start_at": "2026-12-11T17:45:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 6,
+        "b": 2
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e3",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_rb3iieq7esdd3cfjtwjk",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "lower",
+      "round": 1,
+      "number": 2,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e11",
+       "source": {
+        "kind": "group_place",
+        "group": "B",
+        "place": 3,
+        "match": null
+       }
+      },
+      "b": {
+       "entry": "e5",
+       "source": {
+        "kind": "group_place",
+        "group": "A",
+        "place": 4,
+        "match": null
+       }
+      },
+      "court": "c4",
+      "start_at": "2026-12-11T17:45:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 5,
+        "b": 2
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e11",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_m3kwwcyx34pvqafvgfvf",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "lower",
+      "round": 2,
+      "number": 1,
+      "third_place": false,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e3",
+       "source": {
+        "kind": "winner",
+        "group": null,
+        "place": null,
+        "match": "om_fmtmnzfmwjh6bfmmkrew"
+       }
+      },
+      "b": {
+       "entry": "e11",
+       "source": {
+        "kind": "winner",
+        "group": null,
+        "place": null,
+        "match": "om_rb3iieq7esdd3cfjtwjk"
+       }
+      },
+      "court": "c3",
+      "start_at": "2026-12-11T18:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 4,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e11",
+      "draw": null,
+      "placeholder": false
+     },
+     {
+      "key": "om_cmi6pk6y8ei9rekjdzcj",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "stage": "lower",
+      "round": 2,
+      "number": 2,
+      "third_place": true,
+      "fifth_place": false,
+      "place": null,
+      "group": null,
+      "a": {
+       "entry": "e2",
+       "source": {
+        "kind": "loser",
+        "group": null,
+        "place": null,
+        "match": "om_fmtmnzfmwjh6bfmmkrew"
+       }
+      },
+      "b": {
+       "entry": "e5",
+       "source": {
+        "kind": "loser",
+        "group": null,
+        "place": null,
+        "match": "om_rb3iieq7esdd3cfjtwjk"
+       }
+      },
+      "court": "c4",
+      "start_at": "2026-12-11T18:00:00",
+      "status": "completed",
+      "sets": [
+       {
+        "a": 3,
+        "b": 5
+       }
+      ],
+      "special": null,
+      "special_side": null,
+      "winner": "e5",
+      "draw": null,
+      "placeholder": false
+     }
+    ],
+    "entries": [
+     {
+      "key": "e6",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 1,
+      "captain": {
+       "key": "p10",
+       "name": "Євген С."
+      },
+      "partner": {
+       "key": "p11",
+       "name": "Володимир К."
+      }
+     },
+     {
+      "key": "e8",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 2,
+      "captain": {
+       "key": "p13",
+       "name": "Дима К."
+      },
+      "partner": {
+       "key": "p14",
+       "name": "Artem A."
+      }
+     },
+     {
+      "key": "e1",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 3,
+      "captain": {
+       "key": "p1",
+       "name": "Євген М."
+      },
+      "partner": {
+       "key": "p2",
+       "name": "Vladimir S."
+      }
+     },
+     {
+      "key": "e5",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 4,
+      "captain": {
+       "key": "p8",
+       "name": "Alexandr O."
+      },
+      "partner": {
+       "key": "p9",
+       "name": "Евгений П."
+      }
+     },
+     {
+      "key": "e3",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 5,
+      "captain": {
+       "key": "p5",
+       "name": "Андрій М."
+      },
+      "partner": {
+       "key": "p6",
+       "name": "Андрій К."
+      }
+     },
+     {
+      "key": "e2",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 6,
+      "captain": {
+       "key": "p3",
+       "name": "Serhii S."
+      },
+      "partner": {
+       "key": "p4",
+       "name": "Олексій К."
+      }
+     },
+     {
+      "key": "e11",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 7,
+      "captain": {
+       "key": "p12",
+       "name": "ArtIgOo"
+      },
+      "partner": {
+       "key": "p18",
+       "name": "Vlad L."
+      }
+     },
+     {
+      "key": "e9",
+      "division": "od_fkthrwjqqc2vsybdjvyn",
+      "status": "registered",
+      "seed": 8,
+      "captain": {
+       "key": "p7",
+       "name": "Вадим Д."
+      },
+      "partner": {
+       "key": "p15",
+       "name": "Oleksandr R."
+      }
+     }
+    ],
+    "playin": []
+   }
+  }
+ ]
+}

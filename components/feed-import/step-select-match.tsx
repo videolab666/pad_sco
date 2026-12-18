@@ -158,7 +158,7 @@ export function StepSelectMatch({ tournament, onPickMatch }: StepSelectMatchProp
                     {m.A.name} <span className="text-muted-foreground">vs</span> {m.B.name}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {[hasRealDate(m) ? m.time : "", m.court].filter(Boolean).join(" · ")}
+                    {[hasRealDate(m) ? m.time : "", m.court, m.round].filter(Boolean).join(" · ")}
                   </div>
                 </div>
                 {busyId === String(m.id) && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}

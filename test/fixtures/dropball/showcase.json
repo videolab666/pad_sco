@@ -1,0 +1,143 @@
+[
+ {
+  "key": "ot_ghhwsf5dvghdgburvgsz",
+  "name": "APRES BEAT PADEL",
+  "start_at": "2026-12-19T10:00:00",
+  "end_at": "2026-12-19T20:00:00",
+  "registration_closes_at": null,
+  "price_per_pair": 5000,
+  "payment_method": "organizer",
+  "cover": "11Fg0lUjCTabv.1796728473085308279.73981.jpg",
+  "location": {
+   "key": "62wV8le.11YfltOjKx4Zt",
+   "name": "Beat Padel Club На Фонтані",
+   "club_key": "62wV8le.11YfltOjKx4Zt",
+   "address": "вул. Новоберегова, 25"
+  },
+  "city": "Одеса",
+  "community": {
+   "key": "50cc9H1.11MoLWYPxp7Zt",
+   "name": "BEAT PADEL CLUB",
+   "banner": "11Fg0lUjCTabv.1796728473085308279.73981.jpg"
+  },
+  "state": "open",
+  "divisions": [
+   {
+    "key": "od_mymhe9m44uxr2k32mkpr",
+    "gender": "men",
+    "age": "all",
+    "name": "",
+    "max_pairs": 16,
+    "pairs": 3,
+    "format": "groups_playoff",
+    "rating_restriction_enabled": false,
+    "min_rating": null,
+    "max_rating": null
+   },
+   {
+    "key": "od_x9b294vrdp63vqxpjevc",
+    "gender": "women",
+    "age": "all",
+    "name": "",
+    "max_pairs": 8,
+    "pairs": 5,
+    "format": "groups_playoff",
+    "rating_restriction_enabled": false,
+    "min_rating": null,
+    "max_rating": null
+   }
+  ],
+  "phase": "open",
+  "upf_points": null
+ },
+ {
+  "key": "ot_aha5pd4eqsyp9bkkwfx4",
+  "name": "Суперфінал 2026",
+  "start_at": "2026-12-19T11:00:00",
+  "end_at": "2026-12-20T23:59:00",
+  "registration_closes_at": null,
+  "price_per_pair": 4000,
+  "payment_method": "organizer",
+  "cover": "11awZCHMF5kEv.1797430184602147731.327815.jpg",
+  "location": {
+   "key": "67zUcrd.11Kz6rJNfOs0t",
+   "name": "RSP Poznyaky",
+   "club_key": "67zUcrd.11Kz6rJNfOs0t",
+   "address": "Вул. А. Ахматової 25"
+  },
+  "city": "Київ",
+  "community": {
+   "key": "5Oqqy5Q.11qiLVyOhc4Zt",
+   "name": "Українська падел федерація",
+   "banner": "11yhnSR2CjsHh.1797430184530504711.431740.jpg"
+  },
+  "state": "live",
+  "divisions": [
+   {
+    "key": "od_jtrufq3s9t8yqq4ajytu",
+    "gender": "men",
+    "age": "all",
+    "name": "",
+    "max_pairs": 8,
+    "pairs": 8,
+    "format": "groups_playoff",
+    "rating_restriction_enabled": false,
+    "min_rating": null,
+    "max_rating": null
+   },
+   {
+    "key": "od_xswy5jm5aywz8x3jecnx",
+    "gender": "women",
+    "age": "all",
+    "name": "",
+    "max_pairs": 8,
+    "pairs": 6,
+    "format": "groups_playoff",
+    "rating_restriction_enabled": false,
+    "min_rating": null,
+    "max_rating": null
+   }
+  ],
+  "phase": "live",
+  "upf_points": 2000
+ },
+ {
+  "key": "ot_ev6kf8tq7edt64zik3ru",
+  "name": "Setka Weekend Tournament 🏆",
+  "start_at": "2026-12-20T09:00:00",
+  "end_at": "2026-12-20T11:00:00",
+  "registration_closes_at": "2026-12-19T09:00:00",
+  "price_per_pair": 2200,
+  "payment_method": "organizer",
+  "cover": "11TZcHRXNHL7n.1796943992731114012.352198.jpg",
+  "location": {
+   "key": "67zUcrd.11Kz6rJNfOs0t",
+   "name": "RSP Poznyaky",
+   "club_key": "67zUcrd.11Kz6rJNfOs0t",
+   "address": "Вул. А. Ахматової 25"
+  },
+  "city": "Київ",
+  "community": {
+   "key": "6qZCJGc.11aklDDulq6Zt",
+   "name": "Setka Padel",
+   "banner": "11TZcHRXNHL7n.1796943992731114012.352198.jpg"
+  },
+  "state": "open",
+  "divisions": [
+   {
+    "key": "od_ubypnxbqynne9ff822z9",
+    "gender": "mixed",
+    "age": "all",
+    "name": "",
+    "max_pairs": 8,
+    "pairs": 8,
+    "format": "groups_playoff",
+    "rating_restriction_enabled": false,
+    "min_rating": null,
+    "max_rating": null
+   }
+  ],
+  "phase": "last_chance",
+  "upf_points": null
+ }
+]

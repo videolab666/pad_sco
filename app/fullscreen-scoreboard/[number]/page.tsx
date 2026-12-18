@@ -110,6 +110,9 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   const showDebug = searchParams.get("debug") === "true";
   // Break-point indicator — shown on every scoreboard (Т1). Default on.
   const showBreakPoint = searchParams.get("showBreakPoint") !== "false";
+  // Tile mode (?tile=1): embedded in the multi-court TV grid (/tv). Display
+  // only — no scoring hotkeys, no navigation / fullscreen buttons.
+  const isTile = searchParams.get("tile") === "1";
 
   // Handler to increment score for Team A or B
   const handleIncrementScore = async (team: 'teamA' | 'teamB') => {
@@ -190,7 +193,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   // Global keydown event for F key (finish match)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || isTile) return;
       // F key (case-insensitive)
       if (e.key === 'F' || e.key === 'f') {
         handleFinishMatch();
@@ -452,6 +455,12 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
     }
   }, [match, settingsLoaded]) // Зависимость от match и settingsLoaded гарантирует, что эффект сработает после загрузки данных и настроек
 
+  // "No active match on court N" (or "Match not found" for /c/{code} links).
+  const noMatchText = () =>
+    matchId
+      ? getTranslation("scoreboard.matchNotFound", "Match not found", language)
+      : getTranslation("scoreboard.noActiveMatches", "No active match on court {number}", language).replace("{number}", String(courtNumber))
+
   // Функция для загрузки матча
   const loadMatch = async () => {
     try {
@@ -465,7 +474,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
           setError(
             (translations[language] as any).common.error +
             ": " +
-            ((translations[language] as any).scoreboard.invalidCourt || "Invalid court number"),
+            getTranslation("scoreboard.invalidCourt", "Invalid court number", language),
           )
           setLoading(false)
           logEvent("error", "Fullscreen Scoreboard: invalid court number", "fullscreen-scoreboard")
@@ -497,8 +506,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
         return matchData
       } else {
         setError(
-          (translations[language] as any).scoreboard.noActiveMatches?.replace("{number}", matchId ? "" : courtNumber) ||
-          `No active matches on court ${courtNumber}`,
+          noMatchText(),
         )
         logEvent("warn", `Fullscreen Scoreboard: no active matches on court ${courtNumber}`, "fullscreen-scoreboard")
         return null
@@ -507,7 +515,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
       setError(
         (translations[language] as any).common.error +
         ": " +
-        ((translations[language] as any).scoreboard.loadError || "Error loading match"),
+        getTranslation("scoreboard.loadError", "Failed to load the match", language),
       )
       logEvent("error", "Ошибка загрузки матча для Fullscreen Scoreboard", "fullscreen-scoreboard", err)
       return null
@@ -544,8 +552,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
         setMatch(null)
         setIsCompletedMatch(false)
         setError(
-          (translations[language] as any).scoreboard.noActiveMatches?.replace("{number}", matchId ? "" : courtNumber) ||
-            `No active matches on court ${courtNumber}`,
+          noMatchText(),
         )
         return
       }
@@ -652,10 +659,10 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   let content: React.ReactNode
   if (loading || loadingSettings) {
     content = (
-      <div className="flex items-center justify-center h-full w-full bg-black text-white">
+      <div className="flex items-center justify-center h-full w-full bg-black text-white" style={{ gridRow: "1 / -1" }}>
         <div className="text-center">
           <div className="mb-4 text-xl">
-            {loading ? getTranslation("common.loading", "Loading...", language) : "Загрузка настроек..."}
+            {loading ? getTranslation("common.loading", "Loading...", language) : getTranslation("scoreboard.loadingSettings", "Loading settings...", language)}
           </div>
           <div className="w-16 h-16 border-4 border-gray-300 border-t-white rounded-full animate-spin mx-auto"></div>
         </div>
@@ -663,7 +670,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
     )
   } else if (error) {
     content = (
-      <div className="flex items-center justify-center h-full w-full bg-black">
+      <div className="flex items-center justify-center h-full w-full bg-black" style={{ gridRow: "1 / -1" }}>
         <div className="text-red-500 text-2xl p-8 text-center">{error}</div>
       </div>
     )
@@ -734,9 +741,11 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
       <>
         <div className="header">
           <div className="flex items-center">
-            <Link href="/" className="mr-4 text-white hover:text-gray-300 transition-colors flex items-center">
-              <ArrowLeft size={24} />
-            </Link>
+            {!isTile && (
+              <Link href="/" className="mr-4 text-white hover:text-gray-300 transition-colors flex items-center">
+                <ArrowLeft size={24} />
+              </Link>
+            )}
             <div className="text-2xl font-bold">
               {match.type === "tennis"
                 ? getTranslation("scoreboard.tennis", "Tennis", language)
@@ -756,7 +765,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
             <div className="text-xl">
               {getTranslation("scoreboard.court", "Court", language)} {courtNumber} - {new Date().toLocaleTimeString()}
             </div>
-            <button
+            {!isTile && <button
               className="fullscreen-button"
               onClick={toggleFullscreen}
               title={
@@ -766,7 +775,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
               }
             >
               {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -807,6 +816,8 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
           position: relative;
           margin: 0;
           padding: 0;
+          /* The app layout paints <body> light grey; the scoreboard is always black. */
+          background-color: black;
         }
 
         .header {

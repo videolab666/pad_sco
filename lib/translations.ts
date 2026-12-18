@@ -205,6 +205,11 @@ export type TranslationKeys = {
     playerA: string
     playerB: string
     court: string
+    noActiveMatches: string
+    matchNotFound: string
+    invalidCourt: string
+    loadError: string
+    loadingSettings: string
   }
   scoreboardSettings: {
     title: string
@@ -1431,6 +1436,11 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerA: "Игрок A",
       playerB: "Игрок B",
       court: "Корт",
+      noActiveMatches: "Нет активного матча на корте {number}",
+      matchNotFound: "Матч не найден",
+      invalidCourt: "Неверный номер корта",
+      loadError: "Не удалось загрузить матч",
+      loadingSettings: "Загрузка настроек...",
     },
     scoreboardSettings: {
       title: "Настройки отображения",
@@ -2655,6 +2665,11 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerA: "Player A",
       playerB: "Player B",
       court: "Court",
+      noActiveMatches: "No active match on court {number}",
+      matchNotFound: "Match not found",
+      invalidCourt: "Invalid court number",
+      loadError: "Failed to load the match",
+      loadingSettings: "Loading settings...",
     },
     scoreboardSettings: {
       title: "Display Settings",
@@ -3879,6 +3894,11 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerA: "Гравець A",
       playerB: "Гравець B",
       court: "Корт",
+      noActiveMatches: "Немає активного матчу на корті {number}",
+      matchNotFound: "Матч не знайдено",
+      invalidCourt: "Невірний номер корту",
+      loadError: "Не вдалося завантажити матч",
+      loadingSettings: "Завантаження налаштувань...",
     },
     scoreboardSettings: {
       title: "Налаштування відображення",
@@ -3915,7 +3935,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       done: "Готово",
     },
     matchPage: {
-      loadingMatch: "............",
+      loadingMatch: "Завантаження матчу...",
       sideChange: "Зміна сторони",
       sidesSwapped: "Сторони помінялись",
       switchServer: "Змінити подаючого",
@@ -4307,7 +4327,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       openCourtPageCurrentWindow: "Відкрити сторінку корту {courtNumber} в поточному вікні",
       copyCourtPageUrl: "Скопіювати URL сторінки корту {courtNumber}",
       matchNotAssignedToCourt: "Матч не призначено на корт. Призначте матч на корт, щоб використовувати ці функції.",
-      loadingSettings: ".........",
+      loadingSettings: "Завантаження налаштувань...",
       backgroundOpacity: "Прозорість фону",
       accentColor: "Колір акценту",
       previewWithCurrentSettings: "Попередній перегляд з поточними налаштуваннями",
@@ -4458,7 +4478,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       dataFormatExample: "Приклад формату даних",
       settingsSaved: "Налаштування збережено",
       errorSavingSettings: "Не вдалося зберегти налаштування",
-      loadingSettings: "..........",
+      loadingSettings: "Завантаження налаштувань...",
       teamAName: "Ім'я команди A",
       teamAScore: "Рахунок команди A",
       teamAGameScore: "Поточний рахунок у геймі команди A",

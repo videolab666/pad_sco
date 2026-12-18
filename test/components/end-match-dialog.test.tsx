@@ -69,6 +69,30 @@ describe("EndMatchDialog", () => {
     expect(updateMatch.mock.calls[0][1]).toMatchObject({ command: "end-match", args: { reason: "no-reason", winner: "teamA" } })
   })
 
+  it("ends without a winner", () => {
+    const updateMatch = vi.fn()
+    render(<EndMatchDialog match={makeMatch()} updateMatch={updateMatch} />)
+    fireEvent.click(screen.getByRole("button", { name: /^extras\.endMatch$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /extras\.endMatchNoReason/ }))
+    fireEvent.click(screen.getByRole("button", { name: /extras\.endMatchNoWinner/ }))
+    const next = updateMatch.mock.calls[0][0]
+    expect(next.isCompleted).toBe(true)
+    expect(next.winner).toBe(null)
+    expect(updateMatch.mock.calls[0][1]).toMatchObject({
+      command: "end-match",
+      args: { reason: "no-reason", winner: null },
+    })
+  })
+
+  it("names the whole pair in doubles", () => {
+    const m = makeMatch()
+    m.teamA.players = [{ name: "Volodymyr Yelizarov" }, { name: "Fedir Modnikov" }]
+    render(<EndMatchDialog match={m} updateMatch={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: /^extras\.endMatch$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /extras\.endMatchTime/ }))
+    expect(screen.getByRole("button", { name: /Volodymyr Yelizarov \/ Fedir Modnikov/ })).toBeTruthy()
+  })
+
   it("shows the chosen reason on the who-wins step", () => {
     const updateMatch = vi.fn()
     render(<EndMatchDialog match={makeMatch()} updateMatch={updateMatch} />)

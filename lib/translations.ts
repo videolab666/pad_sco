@@ -1175,6 +1175,7 @@ export type TranslationKeys = {
     endMatchTimeDesc: string
     endMatchNoReason: string
     endMatchNoReasonDesc: string
+    endMatchNoWinner: string
     adjust: string
     adjustTitle: string
     adjustDescription: string
@@ -2408,6 +2409,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       endMatchTimeDesc: "Достигнут лимит времени матча.",
       endMatchNoReason: "Без причины",
       endMatchNoReasonDesc: "Судья завершает матч без указания причины.",
+      endMatchNoWinner: "Без победителя",
       adjust: "Правка",
       adjustTitle: "Скорректировать счёт",
       adjustDescription: "Ручная корректировка текущего гейма / сета / подающего.",
@@ -3638,6 +3640,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       endMatchTimeDesc: "Match ended because the time limit was reached.",
       endMatchNoReason: "No reason",
       endMatchNoReasonDesc: "The referee ends the match without stating a reason.",
+      endMatchNoWinner: "No winner",
       adjust: "Adjust",
       adjustTitle: "Adjust current score",
       adjustDescription: "Manually correct the current game / set / serving team.",
@@ -4868,6 +4871,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       endMatchTimeDesc: "Досягнуто ліміт часу матчу.",
       endMatchNoReason: "Без причини",
       endMatchNoReasonDesc: "Суддя завершує матч без зазначення причини.",
+      endMatchNoWinner: "Без переможця",
       adjust: "Правка",
       adjustTitle: "Скоригувати рахунок",
       adjustDescription: "Ручне коригування поточного гейма / сета / подавача.",

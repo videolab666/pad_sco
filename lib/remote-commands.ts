@@ -295,7 +295,8 @@ export function applyRemoteCommand(match: any, command: string, args: any = {}):
           'args.reason must be "retired-injury" | "conduct" | "time-up" | "no-reason"',
         )
       }
-      const winner = assertTeam(args?.winner, "args.winner")
+      // Explicit null = end without a winner; a missing winner stays an error.
+      const winner = args?.winner === null ? null : assertTeam(args?.winner, "args.winner")
       return endMatchManually(match, reason as Exclude<EndMatchReason, "completed">, winner)
     }
 

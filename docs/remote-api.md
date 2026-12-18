@@ -66,7 +66,7 @@ X-API-Key: <ключ>
 | `set-server` | `{ team, playerIndex?: 0\|1 }` | кто подаёт |
 | `set-set-scores` | `{ rows: [{ teamA, teamB }] }` | правка сетов (как карточка «Редактирование счета»); длина rows = завершённые сеты (+1, если матч жив) |
 | `reopen-set` | `{ setIndex, score? }` | «Переиграть сет»: сет N (и всё позже) становится текущим с указанным счётом; 6-6 включает тай-брейк |
-| `end-match` | `{ reason: "retired-injury"\|"conduct"\|"time-up", winner }` | досрочное завершение |
+| `end-match` | `{ reason: "retired-injury"\|"conduct"\|"time-up"\|"no-reason", winner }` | досрочное завершение; `winner: null` — без победителя (рейтинги не меняются) |
 | `unlock-match` | — | разблокировать завершённый матч |
 | `set-players` | `{ teamA?: { name?, players: string[] }, teamB?: … }` | имена/составы (id игроков стабильны по имени) |
 | `set-rules` | `{ rules: { gamesPerSet?, tiebreakLength?, … } }` | патч правил (white-list ключей: sets, gamesPerSet, gamesPerSetOverrides, tiebreak*, finalSet*, scoringSystem, goldenPointFormat, goldenGame, windbreak, isSuperSet, superSet*, doublesServeSequence); живой счёт нормализуется, исход пересчитывается |

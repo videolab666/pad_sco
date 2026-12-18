@@ -225,6 +225,16 @@ describe("applyRemoteCommand — end / unlock", () => {
     expect(again).toBe(unlocked) // тот же снапшот без изменений
   })
 
+  it("ends the match without a winner when winner is null", () => {
+    const m = score(freshMatch(), "teamA")
+    const ended = applyRemoteCommand(m, "end-match", { reason: "no-reason", winner: null })
+    expect(ended.isCompleted).toBe(true)
+    expect(ended.winner).toBe(null)
+    expect(ended.endMatchReason).toBe("no-reason")
+    // A missing winner is still an error — "no winner" must be explicit.
+    expect(err(() => applyRemoteCommand(m, "end-match", { reason: "no-reason" })).code).toBe("invalid_args")
+  })
+
   it("validates the end reason", () => {
     expect(err(() => applyRemoteCommand(freshMatch(), "end-match", { reason: "bored", winner: "teamA" })).code).toBe(
       "invalid_args",

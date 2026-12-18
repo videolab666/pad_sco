@@ -10,12 +10,13 @@ import type { EndMatchReason, TeamKey } from "./types"
 
 /**
  * Mark the match as ended for a non-default reason (retirement, conduct
- * disqualification, time limit). The caller picks the winnerTeam.
+ * disqualification, time limit). The caller picks the winnerTeam, or null to
+ * end it without a winner (abandoned match — no ratings are applied).
  */
 export function endMatchManually(
   match: any,
   reason: Exclude<EndMatchReason, "completed">,
-  winnerTeam: TeamKey,
+  winnerTeam: TeamKey | null,
   now: Date = new Date(),
 ): any {
   if (!match) return match
@@ -28,7 +29,7 @@ export function endMatchManually(
     type: "end-match-manual",
     setIndex: finalized.score?.sets?.length ?? 0,
     gameIndex: finalized.score?.currentSet?.games?.length ?? 0,
-    actor: winnerTeam,
+    actor: winnerTeam ?? undefined,
     payload: { reason, winnerTeam },
     at: now.toISOString(),
   })

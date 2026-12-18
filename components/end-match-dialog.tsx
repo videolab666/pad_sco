@@ -45,10 +45,15 @@ export function EndMatchDialog({ match, updateMatch, triggerClassName }: Props) 
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<ReasonOption["key"] | null>(null)
 
-  const teamAName = match?.teamA?.players?.[0]?.name ?? t("extras.teamA")
-  const teamBName = match?.teamB?.players?.[0]?.name ?? t("extras.teamB")
+  // Doubles: show the whole pair, not just the first player.
+  const teamName = (team: TeamKey, fallback: string) =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (match?.[team]?.players ?? []).map((p: any) => p?.name).filter(Boolean).join(" / ") || fallback
+  const teamAName = teamName("teamA", t("extras.teamA"))
+  const teamBName = teamName("teamB", t("extras.teamB"))
 
-  const onWinner = (winner: TeamKey) => {
+  // winner === null — the match ends without a winner (no ratings applied).
+  const onWinner = (winner: TeamKey | null) => {
     if (!reason || !updateMatch) return
     // Шаг 3 (§99): досрочное завершение — командой end-match {reason, winner};
     // снапшот пишем локально (сервер применит ту же endMatchManually).
@@ -106,8 +111,16 @@ export function EndMatchDialog({ match, updateMatch, triggerClassName }: Props) 
               <span className="text-xs text-muted-foreground">{t(`extras.${chosen.descKey}`)}</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => onWinner("teamA")}>{t("extras.tossWins", { name: teamAName })}</Button>
-              <Button onClick={() => onWinner("teamB")}>{t("extras.tossWins", { name: teamBName })}</Button>
+              <Button className="h-auto whitespace-normal py-2" onClick={() => onWinner("teamA")}>
+                {t("extras.tossWins", { name: teamAName })}
+              </Button>
+              <Button className="h-auto whitespace-normal py-2" onClick={() => onWinner("teamB")}>
+                {t("extras.tossWins", { name: teamBName })}
+              </Button>
+              <Button variant="outline" className="col-span-2" onClick={() => onWinner(null)}>
+                <CircleSlash className="h-4 w-4 mr-2" />
+                {t("extras.endMatchNoWinner")}
+              </Button>
             </div>
           </>
         )}

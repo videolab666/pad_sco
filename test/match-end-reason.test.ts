@@ -31,6 +31,16 @@ describe("Task 13 — endMatchManually", () => {
     })
   })
 
+  it("ends the match without a winner", () => {
+    const m = endMatchManually(baseMatch(), "no-reason", null)
+    expect(m.isCompleted).toBe(true)
+    expect(m.winner).toBe(null)
+    expect(m.endMatchReason).toBe("no-reason")
+    const ev = m.events.find((e: any) => e.type === "end-match-manual")
+    expect(ev.payload).toEqual({ reason: "no-reason", winnerTeam: null })
+    expect(ev.actor).toBeUndefined()
+  })
+
   it("supports conduct and time-up reasons", () => {
     const m1 = endMatchManually(baseMatch(), "conduct", "teamB")
     expect(m1.endMatchReason).toBe("conduct")

@@ -713,3 +713,22 @@ export function mediaPublicUrl(supabaseUrl: string, storagePath: string): string
   const encoded = storagePath.split("/").map(encodeURIComponent).join("/")
   return `${base}/storage/v1/object/public/media/${encoded}`
 }
+
+/**
+ * Client-side instant stop between polls. `prev` / `next` are the overlay's
+ * match fingerprints ("id|Y/N|sets|games…", or "none"). A score change stops
+ * on stopOnAnyScore, a NEW live match on stopOnNewMatch. The board switching
+ * to a finished match (the court's last result shown while idle) never stops
+ * the ads.
+ */
+export function localStopReason(
+  prev: string,
+  next: string,
+  triggers: Pick<MediaTriggers, "stopOnAnyScore" | "stopOnNewMatch"> | null | undefined,
+): "new-match" | "score" | null {
+  if (prev === "init" || prev === next) return null
+  const newMatch = prev.split("|")[0] !== next.split("|")[0] && next !== "none"
+  if (newMatch && next.split("|")[1] === "Y") return null
+  if (newMatch) return triggers?.stopOnNewMatch !== false ? "new-match" : null
+  return triggers?.stopOnAnyScore !== false ? "score" : null
+}

@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClientSupabaseClient } from "@/lib/supabase"
 import { logEvent } from "@/lib/error-logger"
-import type { MediaTriggers } from "@/lib/media-core"
+import { localStopReason, type MediaTriggers } from "@/lib/media-core"
 
 const POLL_MS = 10_000
 
@@ -147,11 +147,10 @@ export function useMediaSession(courtNumber: number, // eslint-disable-next-line
     if (!state?.isPlaying || state.startedAt == null) return
     if (hiddenForRef.current === state.startedAt) return
 
-    const t = state.triggers
-    const newMatch = prev.split("|")[0] !== fp.split("|")[0] && fp !== "none"
-    if ((t?.stopOnAnyScore !== false && !newMatch) || (t?.stopOnNewMatch !== false && newMatch)) {
+    const reason = localStopReason(prev, fp, state.triggers)
+    if (reason) {
       stopLocally()
-      logEvent("info", `media: local stop on ${newMatch ? "new match" : "score change"}`, "use-media-session", {
+      logEvent("info", `media: local stop on ${reason === "new-match" ? "new match" : "score change"}`, "use-media-session", {
         court: courtNumber,
       })
     }

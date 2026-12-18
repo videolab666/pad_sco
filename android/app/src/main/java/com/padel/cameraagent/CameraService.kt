@@ -23,6 +23,8 @@ import com.pedro.encoder.input.sources.audio.NoAudioSource
 import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.encoder.input.gl.render.filters.ContrastFilterRender
 import com.pedro.encoder.input.gl.render.filters.GammaFilterRender
+import com.pedro.encoder.input.video.CameraCallbacks
+import com.pedro.encoder.input.video.CameraHelper
 import com.pedro.encoder.utils.CodecUtil
 import com.pedro.library.srt.SrtStream
 import org.json.JSONObject
@@ -87,6 +89,31 @@ class CameraService : Service(), ConnectChecker {
     private var saturationFilter: ImageSaturationFilter? = null
     private var contrastFilter: ContrastFilterRender? = null
     private var gammaFilter: GammaFilterRender? = null
+
+    // Сторож камеры (CameraWatchdogPolicy): только main thread
+    private var cameraFailures = 0
+    private var streamStartedMs = 0L
+    private var watchdogFrames = -1L
+    private var watchdogProgressMs = 0L
+    private val cameraWatchdog = object : Runnable {
+        override fun run() {
+            if (!isRunning || restarting || destroying) return
+            val now = SystemClock.elapsedRealtime()
+            val frames = manualController?.capturedFrameCount ?: 0L
+            if (frames != watchdogFrames) {
+                watchdogFrames = frames
+                watchdogProgressMs = now
+            } else if (CameraWatchdogPolicy.isStalled(now, watchdogProgressMs)) {
+                onCameraFailure(cameraSource, "камера не отдаёт кадры")
+                return
+            }
+            if (now - streamStartedMs >= CameraWatchdogPolicy.HEALTHY_AFTER_MS) cameraFailures = 0
+            mainHandler.postDelayed(this, CameraWatchdogPolicy.CHECK_INTERVAL_MS)
+        }
+    }
+    private val cameraRestart = Runnable {
+        if (!destroying) restartWithCurrentPrefs()
+    }
 
     override fun onBind(intent: Intent?): IBinder = localBinder
 
@@ -156,6 +183,18 @@ class CameraService : Service(), ConnectChecker {
 
     private fun startSrtStream(config: StreamConfig) {
         val source = Camera2Source(applicationContext)
+        // Ошибки открытия/конфигурации сессии приходят только сюда — без
+        // подписки стрим висел без кадров до Magisk-watchdog (90 с)
+        source.setCameraCallback(object : CameraCallbacks {
+            override fun onCameraChanged(facing: CameraHelper.Facing) = Unit
+            override fun onCameraOpened() = Unit
+            override fun onCameraError(error: String) {
+                mainHandler.post { onCameraFailure(source, error) }
+            }
+            override fun onCameraDisconnected() {
+                mainHandler.post { onCameraFailure(source, "камера отключена") }
+            }
+        })
         val srt = SrtStream(applicationContext, this, source, NoAudioSource())
         srt.setVideoCodec(VideoCodec.H264)
         srt.forceCodecType(CodecUtil.CodecType.HARDWARE, CodecUtil.CodecType.FIRST_COMPATIBLE_FOUND)
@@ -235,6 +274,37 @@ class CameraService : Service(), ConnectChecker {
         }
         updateHealth("connecting")
         publishOperatorState()
+        streamStartedMs = SystemClock.elapsedRealtime()
+        watchdogFrames = -1L
+        watchdogProgressMs = streamStartedMs
+        mainHandler.removeCallbacks(cameraWatchdog)
+        mainHandler.postDelayed(cameraWatchdog, CameraWatchdogPolicy.CHECK_INTERVAL_MS)
+    }
+
+    /**
+     * Камера упала (ошибка, отключение, тишина): освобождаем её сразу и
+     * рестримим с нарастающей паузой. Сервис не останавливается — на
+     * выделенном телефоне стрим должен подняться сам.
+     */
+    private fun onCameraFailure(failed: Camera2Source?, error: String) {
+        if (failed == null || failed !== cameraSource || !isRunning || restarting || destroying) return
+        val delayMs = CameraWatchdogPolicy.restartDelayMs(cameraFailures)
+        cameraFailures++
+        Log.e(TAG, "Камера: $error — рестрим через $delayMs мс (сбоев подряд: $cameraFailures)")
+        restarting = true
+        mainHandler.removeCallbacks(cameraWatchdog)
+        try {
+            releaseStreamResources()
+        } catch (releaseError: Exception) {
+            Log.w(TAG, "release после сбоя камеры: ${releaseError.message}")
+        }
+        operatorStatus = getString(R.string.status_camera_error, error)
+        heartbeat?.setStatus("online")
+        updateHealth("camera_error", error)
+        healthStore.markConnection("camera_error")
+        updateNotification(operatorStatus)
+        publishOperatorState()
+        mainHandler.postDelayed(cameraRestart, delayMs)
     }
 
     fun registerListener(listener: Listener) {
@@ -493,6 +563,20 @@ class CameraService : Service(), ConnectChecker {
                 updateHealth("failed", error.message)
                 updateNotification(getString(R.string.status_camera_error, error.message ?: "—"))
                 publishOperatorState()
+                if (cameraFailures > 0 && !destroying) {
+                    // Восстановление после сбоя камеры: она может быть ещё занята —
+                    // пробуем снова с паузой, сервис не гасим
+                    try {
+                        releaseStreamResources()
+                    } catch (releaseError: Exception) {
+                        Log.w(TAG, "release после неудачного рестрима: ${releaseError.message}")
+                    }
+                    val delayMs = CameraWatchdogPolicy.restartDelayMs(cameraFailures)
+                    cameraFailures++
+                    Log.w(TAG, "Камера не поднялась — повтор через $delayMs мс (сбоев подряд: $cameraFailures)")
+                    mainHandler.postDelayed(cameraRestart, delayMs)
+                    return@post
+                }
                 restarting = false
                 stopSelf()
             }
@@ -692,6 +776,7 @@ class CameraService : Service(), ConnectChecker {
     /** Teardown стрима/камеры без остановки сервиса (рестрим) или вместе с ним. */
     private fun releaseStreamResources() {
         isRunning = false
+        mainHandler.removeCallbacks(cameraWatchdog)
         activityPreviewAttached = false
         cameraSource?.setCustomOnCaptureCompletedCallback(null)
         try {
@@ -714,6 +799,7 @@ class CameraService : Service(), ConnectChecker {
 
     override fun onDestroy() {
         destroying = true
+        mainHandler.removeCallbacks(cameraRestart)
         operatorStatus = getString(R.string.status_stopped)
         releaseStreamResources()
         heartbeat?.stop()

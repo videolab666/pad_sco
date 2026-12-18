@@ -52,8 +52,13 @@ class CameraManualController(
     var settings: ManualCameraSettings = store.load().clampedTo(capabilities, fps)
         private set
 
+    /** Кадры, по которым пришёл capture result (сторож камеры в CameraService). */
+    val capturedFrameCount: Long get() = capturedFrames.get()
+    private val capturedFrames = AtomicLong(0)
+
     fun installCaptureCallback(source: Camera2Source) {
         source.setCustomOnCaptureCompletedCallback { _, _, result ->
+            capturedFrames.incrementAndGet()
             latestColorTransform = result.get(CaptureResult.COLOR_CORRECTION_TRANSFORM) ?: latestColorTransform
             val captureGains = result.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let {
                 WhiteBalanceGains(it.red, it.greenEven, it.greenOdd, it.blue)

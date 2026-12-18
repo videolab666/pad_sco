@@ -1,7 +1,7 @@
 import { DEFAULT_LANGUAGE, type Language } from "@/lib/translations"
 
 const ru = {
-  referee: "Судья", admin: "Администратор", player: "Игрок / зритель", workspace: "Рабочее место",
+  home: "Главная", referee: "Судья", admin: "Администратор", player: "Игрок / зритель", workspace: "Рабочее место",
   courts: "Корты", matches: "Матчи", players: "Игроки", tournaments: "Турниры", settings: "Настройки",
   tools: "Инструменты", more: "Ещё", currentMatch: "Текущий матч", score: "Счёт", history: "История действий",
   actions: "Действия", join: "Присоединиться", watch: "Смотреть", results: "Результаты", records: "Мои записи",
@@ -29,7 +29,7 @@ const ru = {
 
 type Copy = typeof ru
 const en: Copy = {
-  referee: "Referee", admin: "Administrator", player: "Player / viewer", workspace: "Workspace",
+  home: "Home", referee: "Referee", admin: "Administrator", player: "Player / viewer", workspace: "Workspace",
   courts: "Courts", matches: "Matches", players: "Players", tournaments: "Tournaments", settings: "Settings",
   tools: "Tools", more: "More", currentMatch: "Current match", score: "Score", history: "Action history",
   actions: "Actions", join: "Join", watch: "Watch", results: "Results", records: "My recordings",
@@ -55,7 +55,7 @@ const en: Copy = {
   shareCardWide: "Wide (1200×630)", shareCardSquare: "Square (1080×1080, Instagram)",
 }
 const uk: Copy = {
-  referee: "Суддя", admin: "Адміністратор", player: "Гравець / глядач", workspace: "Робоче місце",
+  home: "Головна", referee: "Суддя", admin: "Адміністратор", player: "Гравець / глядач", workspace: "Робоче місце",
   courts: "Корти", matches: "Матчі", players: "Гравці", tournaments: "Турніри", settings: "Налаштування",
   tools: "Інструменти", more: "Ще", currentMatch: "Поточний матч", score: "Рахунок", history: "Історія дій",
   actions: "Дії", join: "Приєднатися", watch: "Дивитися", results: "Результати", records: "Мої записи",

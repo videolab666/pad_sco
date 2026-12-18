@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { CircleDot, Grid2X2, Users, Trophy, Settings, SlidersHorizontal, History, List, Video, UserRound, LogIn, Ellipsis, ArrowLeft } from "lucide-react"
+import { CircleDot, Grid2X2, Users, Trophy, Settings, SlidersHorizontal, History, List, Video, UserRound, LogIn, Ellipsis, ArrowLeft, Home } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { useBrand } from "@/components/brand-provider"
 import { uiCopy } from "@/lib/ui-copy"
@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   const currentHref = matchRoute ? pathname : lastMatch && /^\/match\/[^/]+$/.test(lastMatch) ? lastMatch : "/referee"
   const adminItems: NavItem[] = [
-    { href: "/dashboard", label: copy.courts, icon: Grid2X2 }, { href: "/", label: copy.matches, icon: List },
+    { href: "/", label: copy.home, icon: Home }, { href: "/dashboard", label: copy.courts, icon: Grid2X2 },
     { href: "/players", label: copy.players, icon: Users }, { href: "/tournaments", label: copy.tournaments, icon: Trophy },
     { href: "/settings", label: copy.settings, icon: Settings }, { href: "/admin", label: copy.tools, icon: SlidersHorizontal },
   ]
@@ -83,19 +83,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? <a key={item.href} href={item.href} {...props}><Icon size={21} aria-hidden="true" /><span>{item.label}</span></a>
       : <Link key={item.href + item.label} href={item.href} {...props}><Icon size={21} aria-hidden="true" /><span>{item.label}</span></Link>
   }
+  // The logo leads home (the password-protected club page); viewers have no
+  // access there, so in the player workspace it stays on their start page.
+  const homeHref = mode === "player" ? "/watch" : "/"
   const switcher = (id: string) => <div className="workspace-switcher"><label htmlFor={id}>{copy.workspace}</label><select id={id} value={mode} onChange={e => chooseMode(e.target.value as Mode)}><option value="referee">{copy.referee}</option><option value="admin">{copy.admin}</option><option value="player">{copy.player}</option></select></div>
 
   return (
     <div className={`workspace-shell${matchRoute ? " workspace-shell-match" : ""}${viewer ? " workspace-shell-view" : ""}`}>
       <a className="workspace-skip" href="#workspace-content">{copy.skip}</a>
       <aside className="workspace-sidebar">
-        <Link href={mode === "referee" ? "/referee" : mode === "player" ? "/watch" : "/dashboard"} className="workspace-brand"><span className="workspace-brand-mark"><CircleDot size={25} aria-hidden="true" /></span><span>{brand.clubName}<small>TENNIS & PADEL</small></span></Link>
+        <Link href={homeHref} className="workspace-brand" aria-label={`${brand.clubName} · ${copy.home}`}><span className="workspace-brand-mark"><CircleDot size={25} aria-hidden="true" /></span><span>{brand.clubName}<small>TENNIS & PADEL</small></span></Link>
         {switcher("workspace-desktop")}
         <nav aria-label={copy.navigation}>{desktopItems.map(navLink)}</nav>
         <div className="workspace-sidebar-footer"><CircleDot size={15} aria-hidden="true" />{copy[mode]}</div>
       </aside>
       <div className="workspace-body">
-        <header className="workspace-mobile-header"><span className="workspace-mobile-brand"><CircleDot size={19} aria-hidden="true" />{brand.clubName}</span>{switcher("workspace-mobile")}</header>
+        <header className="workspace-mobile-header"><Link href={homeHref} className="workspace-mobile-brand" aria-label={`${brand.clubName} · ${copy.home}`}><CircleDot size={19} aria-hidden="true" />{brand.clubName}</Link>{switcher("workspace-mobile")}</header>
         <div id="workspace-content" className="workspace-content" tabIndex={-1}>{children}</div>
       </div>
       <nav className="workspace-bottom-nav" style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }} aria-label={`${copy.navigation} · ${copy[mode]}`}>{mobileItems.map(navLink)}</nav>

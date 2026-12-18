@@ -57,6 +57,18 @@ describe("EndMatchDialog", () => {
     expect(next.winner).toBe("teamB")
   })
 
+  it("supports ending without a reason", () => {
+    const updateMatch = vi.fn()
+    render(<EndMatchDialog match={makeMatch()} updateMatch={updateMatch} />)
+    fireEvent.click(screen.getByRole("button", { name: /^extras\.endMatch$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /extras\.endMatchNoReason/ }))
+    fireEvent.click(screen.getByRole("button", { name: /extras\.tossWins.*Alice/ }))
+    const next = updateMatch.mock.calls[0][0]
+    expect(next.endMatchReason).toBe("no-reason")
+    expect(next.winner).toBe("teamA")
+    expect(updateMatch.mock.calls[0][1]).toMatchObject({ command: "end-match", args: { reason: "no-reason", winner: "teamA" } })
+  })
+
   it("shows the chosen reason on the who-wins step", () => {
     const updateMatch = vi.fn()
     render(<EndMatchDialog match={makeMatch()} updateMatch={updateMatch} />)

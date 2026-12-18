@@ -175,7 +175,7 @@ export type DoublesServeSequence =
   | "A2B1B2_then_A1A2B1B2"
   | "A1B1B2_then_A1A2B1B2";
 
-export type EndMatchReason = "completed" | "retired-injury" | "conduct" | "time-up";
+export type EndMatchReason = "completed" | "retired-injury" | "conduct" | "time-up" | "no-reason";
 
 export type MatchEventType =
   | "point"

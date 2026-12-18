@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { AlertOctagon, Flag, HeartPulse, Timer } from "lucide-react"
+import { AlertOctagon, CircleSlash, Flag, HeartPulse, Timer } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { endMatchManually } from "@/lib/match-end-reason"
 import type { EndMatchReason, TeamKey } from "@/lib/types"
@@ -21,12 +21,14 @@ interface Props {
   match: any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   updateMatch: any
+  /** Extra classes for the trigger button (e.g. full-width colored on the referee desk). */
+  triggerClassName?: string
 }
 
 type ReasonOption = {
   key: Exclude<EndMatchReason, "completed">
-  labelKey: "endMatchRetired" | "endMatchConduct" | "endMatchTime"
-  descKey: "endMatchRetiredDesc" | "endMatchConductDesc" | "endMatchTimeDesc"
+  labelKey: "endMatchRetired" | "endMatchConduct" | "endMatchTime" | "endMatchNoReason"
+  descKey: "endMatchRetiredDesc" | "endMatchConductDesc" | "endMatchTimeDesc" | "endMatchNoReasonDesc"
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon: any
 }
@@ -35,9 +37,10 @@ const REASONS: ReasonOption[] = [
   { key: "retired-injury", labelKey: "endMatchRetired", descKey: "endMatchRetiredDesc", icon: HeartPulse },
   { key: "conduct", labelKey: "endMatchConduct", descKey: "endMatchConductDesc", icon: AlertOctagon },
   { key: "time-up", labelKey: "endMatchTime", descKey: "endMatchTimeDesc", icon: Timer },
+  { key: "no-reason", labelKey: "endMatchNoReason", descKey: "endMatchNoReasonDesc", icon: CircleSlash },
 ]
 
-export function EndMatchDialog({ match, updateMatch }: Props) {
+export function EndMatchDialog({ match, updateMatch, triggerClassName }: Props) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<ReasonOption["key"] | null>(null)
@@ -65,7 +68,7 @@ export function EndMatchDialog({ match, updateMatch }: Props) {
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setReason(null) }}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={match?.isCompleted}>
+        <Button variant={triggerClassName ? "default" : "outline"} size={triggerClassName ? "default" : "sm"} className={triggerClassName} disabled={match?.isCompleted}>
           <Flag className="h-4 w-4 mr-1" />
           {t("extras.endMatch")}
         </Button>

@@ -19,6 +19,7 @@ const ru = {
   tournamentDescription: "Выберите формат турнира или откройте лиги.", leagues: "Лиги", americano: "Американо", king: "Король корта",
   americanoDescription: "Ротация партнёров и турнирные раунды.", kingDescription: "Матчи с переходами между кортами.", leaguesDescription: "Участники, группы и результаты лиг.",
   open: "Открыть", lastAction: "Последнее действие", serverSide: "Сторона подачи", allMatches: "Выбрать матч",
+  duringMatch: "Во время матча", matchSetup: "Жребий, правила и настройки матча",
   shareViewerLink: "Ссылка для зрителей", shareRefereeLink: "Ссылка для судьи (ведение счёта)", shareCard: "Картинка с результатом",
   shareCardWide: "Широкая (1200×630)", shareCardSquare: "Квадрат (1080×1080, Instagram)",
 }
@@ -43,6 +44,7 @@ const en: Copy = {
   tournamentDescription: "Choose a tournament format or open leagues.", leagues: "Leagues", americano: "Americano", king: "King of the court",
   americanoDescription: "Partner rotation and tournament rounds.", kingDescription: "Matches with movement between courts.", leaguesDescription: "League players, groups and results.",
   open: "Open", lastAction: "Last action", serverSide: "Service side", allMatches: "Choose match",
+  duringMatch: "During the match", matchSetup: "Toss, rules and match settings",
   shareViewerLink: "Link for viewers", shareRefereeLink: "Link for referee (scoring)", shareCard: "Result image",
   shareCardWide: "Wide (1200×630)", shareCardSquare: "Square (1080×1080, Instagram)",
 }
@@ -65,6 +67,7 @@ const uk: Copy = {
   tournamentDescription: "Оберіть формат турніру або відкрийте ліги.", leagues: "Ліги", americano: "Американо", king: "Король корту",
   americanoDescription: "Ротація партнерів і турнірні раунди.", kingDescription: "Матчі з переходами між кортами.", leaguesDescription: "Учасники, групи та результати ліг.",
   open: "Відкрити", lastAction: "Остання дія", serverSide: "Сторона подачі", allMatches: "Обрати матч",
+  duringMatch: "Під час матчу", matchSetup: "Жереб, правила та налаштування матчу",
   shareViewerLink: "Посилання для глядачів", shareRefereeLink: "Посилання для судді (ведення рахунку)", shareCard: "Картинка з результатом",
   shareCardWide: "Широка (1200×630)", shareCardSquare: "Квадрат (1080×1080, Instagram)",
 }

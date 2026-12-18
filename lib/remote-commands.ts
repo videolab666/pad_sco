@@ -289,10 +289,10 @@ export function applyRemoteCommand(match: any, command: string, args: any = {}):
         throw new RemoteCommandError("match_completed", "The match is already completed")
       }
       const reason = args?.reason
-      if (reason !== "retired-injury" && reason !== "conduct" && reason !== "time-up") {
+      if (reason !== "retired-injury" && reason !== "conduct" && reason !== "time-up" && reason !== "no-reason") {
         throw new RemoteCommandError(
           "invalid_args",
-          'args.reason must be "retired-injury" | "conduct" | "time-up"',
+          'args.reason must be "retired-injury" | "conduct" | "time-up" | "no-reason"',
         )
       }
       const winner = assertTeam(args?.winner, "args.winner")

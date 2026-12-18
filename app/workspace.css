@@ -96,7 +96,9 @@
 .referee-history-header { display: flex; align-items: center; gap: 8px; }
 .referee-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .referee-action-buttons button { min-height: 44px; }
-.referee-rules { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--workspace-line); }
+.referee-panel .referee-end-match { width: 100%; min-height: 48px; background: #c2410c; color: #fff; font-weight: 600; }
+.referee-panel .referee-end-match:hover { background: #9a3412; }
+.referee-section { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--workspace-line); }
 @media (max-width: 480px) and (max-height: 740px) {
   .referee-page { padding: 8px 8px 20px; }
   .referee-header { margin-bottom: 8px; }

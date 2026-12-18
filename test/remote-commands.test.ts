@@ -210,6 +210,11 @@ describe("applyRemoteCommand — end / unlock", () => {
       "match_completed",
     )
 
+    const noReason = applyRemoteCommand(m, "end-match", { reason: "no-reason", winner: "teamB" })
+    expect(noReason.isCompleted).toBe(true)
+    expect(noReason.endMatchReason).toBe("no-reason")
+    expect(err(() => applyRemoteCommand(m, "end-match", { reason: "bogus", winner: "teamA" })).code).toBe("invalid_args")
+
     const unlocked = applyRemoteCommand(ended, "unlock-match")
     expect(unlocked.isCompleted).toBe(false)
     expect(unlocked.winner).toBe(null)

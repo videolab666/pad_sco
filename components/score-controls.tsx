@@ -125,16 +125,26 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
       {/* Court positions and server / sides switches live in the score card (RefereeCourtPanel). */}
       <TiebreakChoiceDialog match={match} updateMatch={updateMatch} />
       <div><NewBallsIndicator match={match} updateMatch={updateMatch} /></div>
-      <details className="mt-2"><summary>{copy.actions}</summary><div className="referee-action-buttons">
-        <TossDialog match={match} updateMatch={updateMatch} />
-        <AdjustScoreDialog match={match} updateMatch={updateMatch} />
-        <RallyStatsDialog match={match} updateMatch={updateMatch} />
-        <OfficialCallDialog match={match} updateMatch={updateMatch} />
-      </div>
-        {children && <details className="referee-rules"><summary>{copy.rules}</summary><div>{children}</div></details>}
-        <div className="mt-3"><PowerPlayControls match={match} updateMatch={updateMatch} /><MatchTimerPanel match={match} updateMatch={updateMatch} /></div>
+      {/* Flat, sibling sections — no spoiler inside another spoiler. */}
+      <details className="referee-section">
+        <summary>{copy.duringMatch}</summary>
+        <div>
+          <div className="referee-action-buttons">
+            <AdjustScoreDialog match={match} updateMatch={updateMatch} />
+            <OfficialCallDialog match={match} updateMatch={updateMatch} />
+            <RallyStatsDialog match={match} updateMatch={updateMatch} />
+          </div>
+          <div className="mt-3 space-y-2"><PowerPlayControls match={match} updateMatch={updateMatch} /><MatchTimerPanel match={match} updateMatch={updateMatch} /></div>
+        </div>
       </details>
-      <div className="mt-3 border-t pt-3"><EndMatchDialog match={match} updateMatch={updateMatch} /></div>
+      <details className="referee-section">
+        <summary>{copy.matchSetup}</summary>
+        <div>
+          <div className="referee-action-buttons"><TossDialog match={match} updateMatch={updateMatch} /></div>
+          {children && <div className="mt-3">{children}</div>}
+        </div>
+      </details>
+      <div className="referee-section pt-3"><EndMatchDialog match={match} updateMatch={updateMatch} triggerClassName="referee-end-match" /></div>
     </div>
   )
 

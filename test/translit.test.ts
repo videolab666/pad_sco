@@ -39,8 +39,27 @@ describe("transliterate — Ukrainian", () => {
   it("uses the UA table when Ukrainian-only letters are present", () => {
     expect(transliterate("Дмитрішин")).toBe("Dmytrishyn")
     expect(transliterate("Гнатюк Ігор")).toBe("Hnatiuk Ihor")
-    expect(transliterate("Євген Кравець")).toBe("Ievhen Kravets")
+    expect(transliterate("Євген Кравець")).toBe("Yevhen Kravets")
     expect(transliterate("Марія")).toBe("Mariia")
+  })
+
+  it("uses Ye/Yi/Y/Yu/Ya at the start of a word (KMU 2010)", () => {
+    expect(transliterate("Володимир Єлізаров")).toBe("Volodymyr Yelizarov")
+    expect(transliterate("Юрій Кривой")).toBe("Yurii Kryvoi")
+    expect(transliterate("Юлія Хоске")).toBe("Yuliia Khoske")
+    expect(transliterate("Ярослав Їжак")).toBe("Yaroslav Yizhak")
+    expect(transliterate("Йосип Ярославів")).toBe("Yosyp Yaroslaviv")
+    // Hyphenated parts start a new word; inside a word the short form stays.
+    expect(transliterate("Анна-Юлія Ковалів")).toBe("Anna-Yuliia Kovaliv")
+    expect(transliterate("Андрій Сукіясов")).toBe("Andrii Sukiiasov")
+    expect(transliterate("ЄЛІЗАРОВ")).toBe("YELIZAROV")
+  })
+
+  it("applies the word-start Y to names without Ukrainian markers too", () => {
+    // Sports listings write Yatsenko / Yakovlev, not the MID passport Ia-.
+    expect(transliterate("Артем Яценко")).toBe("Artem Yatsenko")
+    expect(transliterate("Юрий Яковлев")).toBe("Yurii Yakovlev")
+    expect(transliterate("Ильин Майя")).toBe("Ilin Maiia")
   })
 
   it("drops apostrophes between Cyrillic letters", () => {

@@ -20,6 +20,13 @@ const BASE: Record<string, string> = {
 // Russian spelling for the two letters the standards disagree on.
 const RU_OVERRIDE: Record<string, string> = { г: "g", и: "i" }
 
+// KMU 2010: at the start of a word є/ї/й/ю/я are written Ye/Yi/Y/Yu/Ya
+// (Yevhen, Yurii), inside a word ie/i/i/iu/ia (Sukiiasov). Applied to names
+// without Ukrainian markers too: sports listings (and our vMix exporter) write
+// Yatsenko / Yakovlev rather than the MID-2013 passport Iatsenko.
+const UK_WORD_START: Record<string, string> = { є: "ye", ї: "yi", й: "y", ю: "yu", я: "ya" }
+const isLetter = (ch: string | undefined) => !!ch && /\p{L}/u.test(ch)
+
 // Ukrainian-only letters. A name containing any of them is transliterated
 // with the Ukrainian table; otherwise the Russian one is used. Ambiguous
 // names (no marker letters) get г→g / и→i — the dominant spelling in
@@ -34,11 +41,16 @@ const UK_ONLY = /[іїєґІЇЄҐ]/
  */
 export function transliterate(text: string): string {
   const cleaned = text.replace(/(?<=[\u0400-\u04FF])['’`](?=[\u0400-\u04FF])/g, "")
-  const table = UK_ONLY.test(cleaned) ? BASE : { ...BASE, ...RU_OVERRIDE }
+  const ukrainian = UK_ONLY.test(cleaned)
+  const table = ukrainian ? BASE : { ...BASE, ...RU_OVERRIDE }
   const allCaps = cleaned.length > 0 && cleaned === cleaned.toUpperCase()
+  const chars = [...cleaned]
   let out = ""
-  for (const ch of cleaned) {
-    const mapped = table[ch.toLowerCase()]
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    const lower = ch.toLowerCase()
+    const wordStart = !isLetter(chars[i - 1]) ? UK_WORD_START[lower] : undefined
+    const mapped = wordStart ?? table[lower]
     if (mapped === undefined) {
       out += ch // Latin, digits, punctuation — as is
       continue

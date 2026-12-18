@@ -12,6 +12,11 @@ vi.mock("@/lib/player-storage", () => ({
     store.push(p)
     return { success: true }
   },
+  updatePlayer: async (id: string, patch: Record<string, unknown>) => {
+    const p = store.find((x) => x.id === id)
+    if (p) Object.assign(p, patch)
+    return { success: !!p }
+  },
 }))
 
 import { importPlayers, ensureLocalPlayer } from "../lib/dy/dy-import"
@@ -44,13 +49,30 @@ describe("importPlayers — transliterate option", () => {
     expect((await getPlayers())[0].name).toBe("John O'Brien")
   })
 
-  it("does not duplicate a player stored under the Cyrillic spelling", async () => {
+  it("renames a player stored only under the Cyrillic spelling to Latin", async () => {
     store.push({ id: "local-1", name: "Гончаренко Игорь" })
     const result = await importPlayers([{ name: "Гончаренко Игорь", dyId: "7" }], {
       transliterate: true,
     })
+    expect(result[0]).toMatchObject({ id: "local-1", name: "Goncharenko Igor" })
+    const players = await getPlayers()
+    expect(players).toHaveLength(1)
+    expect(players[0]).toMatchObject({ name: "Goncharenko Igor", dyId: "7" })
+  })
+
+  it("keeps the Cyrillic record as is when transliteration is off", async () => {
+    store.push({ id: "local-1", name: "Гончаренко Игорь" })
+    const result = await importPlayers([{ name: "Гончаренко Игорь" }])
     expect(result[0]).toMatchObject({ id: "local-1", name: "Гончаренко Игорь" })
-    expect(await getPlayers()).toHaveLength(1)
+  })
+
+  it("prefers the Latin record when both spellings exist", async () => {
+    // Real case: an old manual "Володимир Єлізаров" and "Volodymyr Yelizarov".
+    store.push({ id: "cyr", name: "Володимир Єлізаров" })
+    store.push({ id: "lat", name: "Volodymyr Yelizarov" })
+    const result = await ensureLocalPlayer({ name: "Володимир Єлізаров" }, { transliterate: true })
+    expect(result).toMatchObject({ id: "lat", name: "Volodymyr Yelizarov" })
+    expect(await getPlayers()).toHaveLength(2)
   })
 
   it("does not duplicate a player stored under the Latin spelling", async () => {

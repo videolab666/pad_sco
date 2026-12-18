@@ -10,6 +10,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { getMatches } from "@/lib/dy/dy-client"
 import { matchCategories, splitSide } from "@/lib/dy/dy-normalize"
 import { ensureLocalPlayer, type ImportedPlayer } from "@/lib/dy/dy-import"
+import { hasCyrillic, transliterate } from "@/lib/dy/translit"
 import type { DyMatch, DyMatchesResponse, DyTournament } from "@/lib/dy/dy-types"
 
 export interface PickedMatch {
@@ -28,6 +29,12 @@ interface StepSelectMatchProps {
 }
 
 const hasRealDate = (m: DyMatch) => !!m.date && !m.date.startsWith("0001-01-01")
+
+// Preview of the side as it will be imported ("A/B", each part maybe translit).
+const sideLabel = (name: string, translit: boolean) =>
+  translit && hasCyrillic(name)
+    ? name.split("/").map((n) => (hasCyrillic(n) ? transliterate(n.trim()) : n.trim())).join("/")
+    : name
 
 export function StepSelectMatch({ tournament, onPickMatch }: StepSelectMatchProps) {
   const { t } = useLanguage()
@@ -155,7 +162,8 @@ export function StepSelectMatch({ tournament, onPickMatch }: StepSelectMatchProp
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">
-                    {m.A.name} <span className="text-muted-foreground">vs</span> {m.B.name}
+                    {sideLabel(m.A.name, translit)}{" "}
+                    <span className="text-muted-foreground">vs</span> {sideLabel(m.B.name, translit)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {[hasRealDate(m) ? m.time : "", m.court, m.round].filter(Boolean).join(" · ")}

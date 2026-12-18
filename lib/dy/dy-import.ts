@@ -51,14 +51,30 @@ export async function ensureLocalPlayer(
   const byDyId = feedPlayer.dyId
     ? players.find((p: Player) => p.dyId && String(p.dyId) === String(feedPlayer.dyId))
     : undefined
-  const byName = players.find((p: Player) => names.includes(p.name.trim().toLowerCase()))
+  const sameName = (p: Player, n: string) => p.name.trim().toLowerCase() === n.toLowerCase()
+  // The display (possibly transliterated) spelling wins over the raw one, so an
+  // existing Latin record is used even when an old Cyrillic duplicate exists.
+  const byDisplay = players.find((p: Player) => sameName(p, displayName))
+  const byName = byDisplay ?? players.find((p: Player) => names.includes(p.name.trim().toLowerCase()))
   const existing = byDyId ?? byName
   if (existing) {
+    const patch: Partial<Player> = {}
     // Feed knows the country but the local record does not — backfill it so
     // the scoreboard can show the flag without manual editing.
     const feedCountry = feedPlayer.country?.trim().toUpperCase()
-    if (feedCountry && !existing.country) {
-      await updatePlayer(existing.id, { country: feedCountry })
+    if (feedCountry && !existing.country) patch.country = feedCountry
+    // Transliteration is on but the only match is a Cyrillic record — rename
+    // it, otherwise the scoreboard keeps showing Cyrillic for this player.
+    const renameToLatin =
+      !byDyId && !byDisplay && opts?.transliterate &&
+      hasCyrillic(existing.name) && displayName !== existing.name
+    if (renameToLatin) {
+      patch.name = displayName
+      if (feedPlayer.dyId && !existing.dyId) patch.dyId = feedPlayer.dyId
+    }
+    if (Object.keys(patch).length > 0) {
+      const res = await updatePlayer(existing.id, patch)
+      if (renameToLatin && res?.success) return { id: existing.id, name: displayName }
     }
     return { id: existing.id, name: existing.name }
   }

@@ -39,4 +39,28 @@ describe("match list recovery", () => {
     expect(callback).not.toHaveBeenCalled()
     expect(state.removed).toHaveBeenCalledTimes(1)
   })
+
+  it("re-reads the list only when the probe sees a change", async () => {
+    state.rows = [{ id: "a", revision: 1, is_completed: false, team_a: { players: [] }, team_b: { players: [] } }]
+    const callback = vi.fn()
+    const stop = subscribeToMatchesListUpdates(callback)
+    await vi.advanceTimersByTimeAsync(700)
+    expect(callback).toHaveBeenCalledTimes(1) // initial load
+    await vi.advanceTimersByTimeAsync(16000) // three quiet polls
+    expect(callback).toHaveBeenCalledTimes(1)
+    state.rows = [{ ...state.rows[0], revision: 2 }] // a point somewhere
+    await vi.advanceTimersByTimeAsync(5600)
+    expect(callback).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
+  it("fetchMatches: false only signals a change, without the list", async () => {
+    state.rows = [{ id: "a", revision: 1, is_completed: false, team_a: { players: [] }, team_b: { players: [] } }]
+    const callback = vi.fn()
+    const stop = subscribeToMatchesListUpdates(callback, { fetchMatches: false })
+    await vi.advanceTimersByTimeAsync(700)
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(callback.mock.lastCall?.[0]).toBeNull()
+    stop()
+  })
 })

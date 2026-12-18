@@ -71,6 +71,7 @@ export function CourtsList({ technical = false }: { technical?: boolean }) {
   useEffect(() => {
     loadOccupiedCourts()
 
+    // Only change signals are needed here — never the match list itself.
     const unsubscribe = subscribeToMatchesListUpdates((_matches: unknown, payload?: any) => {
       // Занятость корта меняют только: завершение (is_completed=true),
       // появление/удаление матча, ЗАНИМАНИЕ ранее свободного корта (анлок
@@ -87,7 +88,7 @@ export function CourtsList({ technical = false }: { technical?: boolean }) {
         if (row?.is_completed === false && (court === null || occupiedRef.current.includes(court))) return
       }
       scheduleReload()
-    })
+    }, { fetchMatches: false })
 
     const onVisible = () => {
       if (document.visibilityState === "visible") scheduleReload()

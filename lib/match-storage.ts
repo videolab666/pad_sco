@@ -122,7 +122,7 @@ const transformMatchFromSupabase = (match: any) => matchFromRow(match)
  * refresh) returns null when the server read fails, so a transient error keeps
  * the list on screen instead of swapping in this browser's stale local copy.
  */
-export const getMatches = async (opts?: { probe?: boolean; fallbackToLocal?: boolean }) => {
+export const getMatches = async (opts?: { probe?: boolean; fallbackToLocal?: boolean; limit?: number }) => {
   if (typeof window === "undefined") return []
   const probe = opts?.probe !== false
   const fallbackToLocal = opts?.fallbackToLocal !== false
@@ -165,7 +165,7 @@ export const getMatches = async (opts?: { probe?: boolean; fallbackToLocal?: boo
           .from("matches")
           .select("id,type,format,created_at,team_a,team_b,score,is_completed,winner,court_number,created_via_court_link")
           .order("created_at", { ascending: false })
-          .limit(50)
+          .limit(opts?.limit ?? 50)
           .abortSignal(AbortSignal.timeout(10000))
 
         if (error) {
@@ -1053,6 +1053,18 @@ function uniqueChannelName(base: string): string {
   return `${base}-${realtimeChannelSeq}`
 }
 
+/** Change fingerprint of a match row: revision + court + completion. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function matchChangeKey(row: any): string {
+  return `${row?.revision ?? ""}|${row?.court_number ?? ""}|${row?.is_completed === true}`
+}
+
+/** A realtime row that carries the score (not truncated by the payload limit). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isCompleteMatchRow(row: any): boolean {
+  return Boolean(row) && "score" in row && "team_a" in row && "team_b" in row && row.score != null
+}
+
 export const subscribeToMatchUpdates = (idOrCode: string, callback: any) => {
   if (typeof window === "undefined") return () => {}
   let disposed = false
@@ -1064,8 +1076,12 @@ export const subscribeToMatchUpdates = (idOrCode: string, callback: any) => {
     const supabase = createClientSupabaseClient()
     if (!supabase) return
     let polling = false
+    let fetching = false
     let controller: AbortController | null = null
     let lastRevision = -1
+    // What the cheap probe compares: the revision moves on every scoring
+    // command; court / completion cover writes outside the command path.
+    let lastSeenKey = ""
     const receive = (row: any) => {
       if (disposed) return
       if (!row) {
@@ -1076,21 +1092,47 @@ export const subscribeToMatchUpdates = (idOrCode: string, callback: any) => {
       const server = transformMatchFromSupabase(row)
       if (server.revision < lastRevision) return
       lastRevision = server.revision
+      lastSeenKey = matchChangeKey(row)
       reconcileServerSnapshot(server)
       const view = getMatchDisplaySnapshot(server)
       matchCache.set(matchId, { data: view, timestamp: Date.now() })
       if (initial.code) matchCache.set(initial.code, { data: view, timestamp: Date.now() })
       callback(server)
     }
+    // Full row (with the event journal, 25–75 KB): only when something changed.
+    // Generous timeout so a slow mobile link still completes the download.
+    const fetchFull = async () => {
+      if (disposed || fetching) return
+      fetching = true
+      const fullController = new AbortController()
+      const timer = setTimeout(() => fullController.abort(), 15000)
+      try {
+        const result = await supabase.from("matches").select("*").eq("id", matchId)
+          .maybeSingle().abortSignal(fullController.signal)
+        if (!result.error) receive(result.data)
+      } catch {
+        // Keep the last confirmed state while connectivity recovers.
+      } finally {
+        clearTimeout(timer)
+        fetching = false
+      }
+    }
+    // Fallback for missed realtime events: a ~100-byte probe every few
+    // seconds instead of re-downloading the whole match.
     const poll = async () => {
       if (disposed || polling || (typeof navigator !== "undefined" && !navigator.onLine)) return
       polling = true
       controller = new AbortController()
       const timer = setTimeout(() => controller?.abort(), 5000)
       try {
-        const result = await supabase.from("matches").select("*").eq("id", matchId)
+        const probe = await supabase.from("matches").select("revision,court_number,is_completed").eq("id", matchId)
           .maybeSingle().abortSignal(controller.signal)
-        if (!result.error) receive(result.data)
+        if (probe.error) return
+        if (!probe.data) {
+          receive(null)
+          return
+        }
+        if (matchChangeKey(probe.data) !== lastSeenKey) await fetchFull()
       } catch {
         // Keep the last confirmed state while connectivity recovers.
       } finally {
@@ -1100,9 +1142,15 @@ export const subscribeToMatchUpdates = (idOrCode: string, callback: any) => {
     }
     const channel = supabase.channel(uniqueChannelName("match-" + matchId))
       .on("postgres_changes", { event: "*", schema: "public", table: "matches", filter: "id=eq." + matchId },
-        (payload: any) => receive(payload.eventType === "DELETE" ? null : payload.new))
+        (payload: any) => {
+          if (payload.eventType === "DELETE") return receive(null)
+          // Realtime drops fields over 64 bytes when a row exceeds its payload
+          // limit — a row without its score is incomplete: fetch it instead.
+          if (isCompleteMatchRow(payload.new)) receive(payload.new)
+          else void fetchFull()
+        })
       .subscribe((status: string) => {
-        if (status === "SUBSCRIBED") void poll() // close the load/subscribe gap, including reconnects
+        if (status === "SUBSCRIBED") void fetchFull() // close the load/subscribe gap, including reconnects
       })
     const interval = setInterval(() => void poll(), 3000)
     const recover = () => void poll()
@@ -1125,50 +1173,100 @@ export const subscribeToMatchUpdates = (idOrCode: string, callback: any) => {
 
 // Подписка на обновления списка матчей в реальном времени
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const subscribeToMatchesListUpdates = (callback: any) => {
+/**
+ * Live updates for match lists (home "recent matches", courts block).
+ * Realtime events refresh at once; the 5 s fallback first runs a tiny probe
+ * (id + revision + court + status of the latest matches) and re-reads the list
+ * only when that changed. `fetchMatches: false` (courts block) never downloads
+ * the list — the callback just signals "something changed" with the payload.
+ */
+export const subscribeToMatchesListUpdates = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  callback: any,
+  opts: { fetchMatches?: boolean; limit?: number } = {},
+) => {
   if (typeof window === "undefined") return () => {}
+  const fetchMatches = opts.fetchMatches !== false
   let disposed = false
   let inFlight = false
   let emitTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingForce = false
+  let lastKey: string | null = null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let lastPayload: any = null
-  const refresh = async () => {
+  const supabase = createClientSupabaseClient()
+  const probeKey = async (): Promise<string | null> => {
+    if (!supabase) return null
+    try {
+      const { data, error } = await supabase
+        .from("matches")
+        .select("id,revision,court_number,is_completed")
+        .order("created_at", { ascending: false })
+        .limit(50)
+        .abortSignal(AbortSignal.timeout(5000))
+      if (error || !Array.isArray(data)) return null
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return data.map((r: any) => `${r.id}:${r.revision ?? ""}:${r.court_number ?? ""}:${r.is_completed === true}`).join(",")
+    } catch {
+      return null
+    }
+  }
+  const refresh = async (force: boolean) => {
     if (disposed || inFlight) return
     inFlight = true
     const payload = lastPayload
     lastPayload = null
     try {
+      const key = await probeKey()
+      // Nothing changed (or the probe failed) and nobody asked: keep the list.
+      if (!force && (key === null || key === lastKey)) return
+      if (key !== null) lastKey = key
+      if (!fetchMatches) {
+        if (!disposed) callback(null, payload)
+        return
+      }
       // A failed read keeps the current list (null) — never a stale local copy.
-      const matches = await getMatches({ probe: false, fallbackToLocal: false })
+      const matches = await getMatches({ probe: false, fallbackToLocal: false, limit: opts.limit })
       if (!disposed && matches) callback(matches, payload)
     } finally {
       inFlight = false
     }
   }
-  const emit = () => {
-    if (disposed || emitTimer !== null) return
-    emitTimer = setTimeout(() => { emitTimer = null; void refresh() }, 500)
+  const emit = (force = false) => {
+    if (disposed) return
+    pendingForce = pendingForce || force
+    if (emitTimer !== null) return
+    emitTimer = setTimeout(() => {
+      emitTimer = null
+      const f = pendingForce
+      pendingForce = false
+      void refresh(f)
+    }, 500)
   }
-  // Realtime is the fast path; polling and foreground/reconnect close any
+  const forceEmit = () => emit(true)
+  const probeEmit = () => emit(false)
+  // Realtime is the fast path; the probe, foreground and reconnect close any
   // missed-event gap, including an initially offline subscription.
-  const supabase = createClientSupabaseClient()
   const subscription = supabase?.channel(uniqueChannelName("matches-list"))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, (payload: any) => {
       lastPayload = payload
-      emit()
+      emit(true)
     })
-    .subscribe((status: string) => { if (status === "SUBSCRIBED") emit() })
-  const interval = setInterval(emit, 5000)
-  window.addEventListener("online", emit)
-  window.addEventListener("focus", emit)
-  window.addEventListener("storage", emit)
-  emit()
+    .subscribe((status: string) => { if (status === "SUBSCRIBED") emit(true) })
+  const interval = setInterval(probeEmit, 5000)
+  window.addEventListener("online", forceEmit)
+  window.addEventListener("focus", forceEmit)
+  // Other tabs write match state on every point: only probe for those.
+  window.addEventListener("storage", probeEmit)
+  emit(true)
   return () => {
     disposed = true
     if (emitTimer !== null) clearTimeout(emitTimer)
     clearInterval(interval)
-    window.removeEventListener("online", emit)
-    window.removeEventListener("focus", emit)
-    window.removeEventListener("storage", emit)
+    window.removeEventListener("online", forceEmit)
+    window.removeEventListener("focus", forceEmit)
+    window.removeEventListener("storage", probeEmit)
     if (subscription) supabase?.removeChannel(subscription)
   }
 }

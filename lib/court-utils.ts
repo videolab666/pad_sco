@@ -234,6 +234,37 @@ export const getMatchByCourtNumber = async (
   }
 }
 
+/**
+ * Id of the match a court shows (newest active, else newest finished) — the
+ * same rule as getMatchByCourtNumber, but a few bytes instead of the whole
+ * match with its journal. Lets court-bound views poll "did the match on this
+ * court change?" cheaply. `undefined` = the lookup failed (keep current state).
+ */
+export const getCourtMatchId = async (courtNumber: number): Promise<string | null | undefined> => {
+  const supabase = createClientSupabaseClient()
+  if (!supabase || !Number.isFinite(courtNumber)) return undefined
+  try {
+    const pick = async (completed: boolean) =>
+      supabase
+        .from("matches")
+        .select("id")
+        .eq("court_number", courtNumber)
+        .eq("is_completed", completed)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .abortSignal(AbortSignal.timeout(5000))
+    const active = await pick(false)
+    if (active.error) return undefined
+    if (active.data?.id) return String(active.data.id)
+    const finished = await pick(true)
+    if (finished.error) return undefined
+    return finished.data?.id ? String(finished.data.id) : null
+  } catch {
+    return undefined
+  }
+}
+
 /** Active-only lookup for interactive scoring surfaces. */
 export const getActiveMatchByCourtNumber = (courtNumber: any) =>
   getMatchByCourtNumber(courtNumber, { includeCompletedFallback: false })

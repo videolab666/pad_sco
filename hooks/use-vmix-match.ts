@@ -10,7 +10,7 @@
 // fit for it.
 
 import { useState, useEffect, useRef } from "react"
-import { getMatchByCourtNumber } from "@/lib/court-utils"
+import { getCourtMatchId, getMatchByCourtNumber } from "@/lib/court-utils"
 import { isMatchOnCourt } from "@/lib/court-match-guard"
 import { getMatch, subscribeToMatchUpdates } from "@/lib/match-storage"
 import { logEvent } from "@/lib/error-logger"
@@ -138,15 +138,20 @@ export function useVmixMatch(source: VmixMatchSource): VmixMatchState {
     if (isCourt && courtNumber != null) {
       const interval = setInterval(async () => {
         try {
-          const fresh = await getMatchByCourtNumber(courtNumber)
-          if (cancelled) return
-          if (!fresh) {
+          // Cheap id check first; the full match (with its journal) is only
+          // downloaded when the court switched to another match.
+          const id = await getCourtMatchId(courtNumber)
+          if (cancelled || id === undefined) return
+          if (id === null) {
             if (matchIdRef.current) {
               setMatch(null)
               setError(`На корте ${courtNumber} нет активных матчей`)
             }
             return
           }
+          if (id === matchIdRef.current) return
+          const fresh = await getMatchByCourtNumber(courtNumber)
+          if (cancelled || !fresh) return
           if (fresh.id !== matchIdRef.current) {
             setMatch(fresh)
             setError("")

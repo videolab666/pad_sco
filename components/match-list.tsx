@@ -22,7 +22,8 @@ export function MatchList({ limit }: { limit?: number }) {
       try {
         setLoading(true)
         setError(null)
-        const matchList = (await getMatches()) ?? []
+        // One more than shown, so the "showing latest" note still knows there are more.
+        const matchList = (await getMatches({ limit: limit ? limit + 1 : 50 })) ?? []
         // Live matches first, then finished; newest first in each group.
         const sortedMatches = sortMatchesForList(matchList as Match[])
         setMatches(sortedMatches)
@@ -51,7 +52,7 @@ export function MatchList({ limit }: { limit?: number }) {
         const sortedMatches = sortMatchesForList(updatedMatches)
         setMatches(sortedMatches)
       }
-    })
+    }, { limit: limit ? limit + 1 : 50 })
 
     // Changes from other tabs ("storage") are already handled by the list
     // subscription (debounced, server-only refresh).

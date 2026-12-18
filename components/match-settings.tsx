@@ -52,6 +52,7 @@ type MatchSettingsProps = {
     servingPlayer: 1 | 2 | 3 | 4
   }
   onChange?: (settings: any) => void
+  showIntegrations?: boolean
 }
 
 const COURT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
@@ -114,7 +115,7 @@ function SectionApplyBar({
   )
 }
 
-export function MatchSettings({ match, updateMatch, type, settings, onChange }: MatchSettingsProps) {
+export function MatchSettings({ match, updateMatch, type, settings, onChange, showIntegrations = true }: MatchSettingsProps) {
   const { t } = useLanguage()
 
   // ─── Rules draft (local form state mirrors match.settings; commit on Apply) ─
@@ -1698,9 +1699,9 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange }: 
             <HandicapEditor match={match} updateMatch={updateMatch} />
           </div>
 
-          <div className="pt-3">
+          {showIntegrations && <div className="pt-3">
             <ResultPosterSettings match={match} updateMatch={updateMatch} />
-          </div>
+          </div>}
 
           <div className="pt-2 border-t">
             {match.isCompleted ? (

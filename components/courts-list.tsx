@@ -11,9 +11,12 @@ import { VmixButton } from "@/components/vmix-button"
 import { FullscreenButton } from "@/components/fullscreen-button"
 import { logEvent } from "@/lib/error-logger"
 import { useLanguage } from "@/contexts/language-context"
+import Link from "next/link"
+import { uiCopy } from "@/lib/ui-copy"
 
-export function CourtsList() {
-  const { t } = useLanguage()
+export function CourtsList({ technical = false }: { technical?: boolean }) {
+  const { t, language } = useLanguage()
+  const copy = uiCopy(language)
   const [occupiedCourts, setOccupiedCourts] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -152,6 +155,8 @@ export function CourtsList() {
                     </Badge>
 
                     <div className="flex flex-col gap-1 w-full mt-1">
+                      {!technical && <Link href={occupied ? `/court/${courtNumber}` : `/new-match?court=${courtNumber}`} className="flex min-h-12 items-center justify-center rounded-lg bg-blue-50 px-2 py-2 text-center text-sm font-medium text-blue-900">{occupied ? copy.watch : copy.newMatch}</Link>}
+                      {technical && <>
                       <VmixButton
                         matchId=""
                         courtNumber={courtNumber}
@@ -168,12 +173,14 @@ export function CourtsList() {
                         className="w-full text-xs bg-[#f6f9fe] hover:bg-blue-100 text-blue-900 border-blue-200 shadow-md"
                         iconClassName="mr-1"
                       />
+                      </>}
                       <FullscreenButton
                         courtNumber={courtNumber}
                         size="sm"
                         className="w-full text-xs bg-[#f6f9fe] hover:bg-blue-100 text-blue-900 border-blue-200 shadow-md"
                         iconClassName="mr-1"
                       />
+                      {technical && <>
                       <Button
                         variant="outline"
                         onClick={() => window.open(`/api/court/${courtNumber}`, "_blank")}
@@ -211,6 +218,7 @@ export function CourtsList() {
                           </a>
                         </>
                       )}
+                      </>}
                     </div>
                   </div>
                 </div>

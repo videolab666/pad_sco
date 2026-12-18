@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { ArrowLeftRightIcon, RepeatIcon } from "lucide-react"
 import { useSoundEffects } from "@/hooks/use-sound-effects"
 import { useLanguage } from "@/contexts/language-context"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import CourtPreview from "@/components/court-svg-preview"
 import { switchServer, swapCourtSides } from "@/lib/scoring-logic"
 import { NewBallsIndicator } from "@/components/new-balls-indicator"
@@ -17,11 +17,13 @@ import { TiebreakChoiceDialog } from "@/components/tiebreak-choice-dialog"
 import { OfficialCallDialog } from "@/components/official-call-dialog"
 import { PowerPlayControls } from "@/components/power-play-controls"
 import { RallyStatsDialog } from "@/components/rally-stats-dialog"
+import { uiCopy } from "@/lib/ui-copy"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ScoreControls({ match, updateMatch }: { match: any; updateMatch: any }) {
+export function ScoreControls({ match, updateMatch, presentation = "default", children }: { match: any; updateMatch: any; presentation?: "default" | "referee"; children?: ReactNode }) {
   const { soundsEnabled, playSound, toggleSounds } = useSoundEffects()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const copy = uiCopy(language)
 
   // C3: no local copy of the match — `match` comes straight from the useMatch
   // hook (the single owner). updateMatch() applies optimistically there.
@@ -106,6 +108,28 @@ export function ScoreControls({ match, updateMatch }: { match: any; updateMatch:
   const isDecidingSet = match.score.sets.length + 1 === match.settings.sets
   const isTwoSetsMatch = match.settings.sets === 2 && match.score.teamA === 1 && match.score.teamB === 1
   const isFinalSet = isDecidingSet || isTwoSetsMatch
+
+  if (presentation === "referee") return (
+    <div>
+      <div className="referee-quick-actions">
+        <Button variant="outline" onClick={manualSwitchServer} disabled={match.isCompleted}><RepeatIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchServer")}</Button>
+        <Button variant="outline" onClick={manualSwitchSides} disabled={match.isCompleted}><ArrowLeftRightIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchSides")}</Button>
+      </div>
+      <TiebreakChoiceDialog match={match} updateMatch={updateMatch} />
+      <div className="mt-3"><NewBallsIndicator match={match} updateMatch={updateMatch} /></div>
+      <details className="mt-2"><summary>{copy.actions}</summary><div className="referee-action-buttons">
+        <TossDialog match={match} updateMatch={updateMatch} />
+        <AdjustScoreDialog match={match} updateMatch={updateMatch} />
+        <RallyStatsDialog match={match} updateMatch={updateMatch} />
+        <OfficialCallDialog match={match} updateMatch={updateMatch} />
+      </div>
+        {children && <details className="referee-rules"><summary>{copy.rules}</summary><div>{children}</div></details>}
+        <div className="mt-3"><PowerPlayControls match={match} updateMatch={updateMatch} /><MatchTimerPanel match={match} updateMatch={updateMatch} /></div>
+      </details>
+      <details><summary>{copy.courtView}</summary><div><CourtPreview match={match} /></div></details>
+      <div className="mt-3 border-t pt-3"><EndMatchDialog match={match} updateMatch={updateMatch} /></div>
+    </div>
+  )
 
   return (
     <div className="w-full space-y-2">

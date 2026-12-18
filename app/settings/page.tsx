@@ -25,6 +25,17 @@ export default function SettingsPage() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [activeTab, setActiveTab] = useState("ads")
+
+  useEffect(() => {
+    const readTab = () => {
+      const tab = window.location.hash.slice(1)
+      if (["ads", "courts", "video", "integrations", "brand", "billing"].includes(tab)) setActiveTab(tab)
+    }
+    readTab()
+    window.addEventListener("hashchange", readTab)
+    return () => window.removeEventListener("hashchange", readTab)
+  }, [])
 
   useEffect(() => {
     fetch("/api/settings/login", { cache: "no-store" })
@@ -109,7 +120,7 @@ export default function SettingsPage() {
 
   return (
     <div className="container mx-auto max-w-6xl p-4 md:p-6">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap gap-3 items-center justify-between">
         <h1 className="text-2xl font-bold">Общие настройки</h1>
         <Link
           href="/dashboard"
@@ -124,8 +135,8 @@ export default function SettingsPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="ads">
-        <TabsList>
+      <Tabs value={activeTab} onValueChange={tab => { setActiveTab(tab); window.history.replaceState(null, "", `#${tab}`) }}>
+        <TabsList className="h-auto flex flex-wrap justify-start gap-1">
           <TabsTrigger value="ads">Настройка рекламы</TabsTrigger>
           <TabsTrigger value="courts">Корты</TabsTrigger>
           <TabsTrigger value="video">Видео</TabsTrigger>

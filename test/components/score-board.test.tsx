@@ -52,6 +52,42 @@ function makeMatch(overrides: Record<string, any> = {}) {
 beforeEach(() => cleanup())
 
 describe("ScoreBoard component", () => {
+  it("referee layout keeps team identity when court sides are reversed", () => {
+    const updateMatch = vi.fn()
+    render(<ScoreBoard presentation="referee" match={makeMatch({ courtSides: { teamA: "right", teamB: "left" } })} updateMatch={updateMatch} />)
+    fireEvent.click(screen.getByRole("button", { name: "Очко: A1 / A2" }))
+    expect(updateMatch.mock.calls[0][1]).toMatchObject({ command: "point", args: { team: "teamA" } })
+    expect(updateMatch.mock.calls[0][0].score.currentSet.currentGame.teamA).toBe(15)
+  })
+
+  it("referee layout disables scoring and undo after completion", () => {
+    const updateMatch = vi.fn()
+    render(<ScoreBoard presentation="referee" match={makeMatch({ isCompleted: true, winner: "teamA" })} updateMatch={updateMatch} />)
+    const point = screen.getByRole("button", { name: "Очко: A1 / A2" })
+    expect(point.hasAttribute("disabled")).toBe(true)
+    expect(screen.getByRole("button", { name: "Отменить последнее очко" }).hasAttribute("disabled")).toBe(true)
+    fireEvent.click(point)
+    expect(updateMatch).not.toHaveBeenCalled()
+  })
+
+  it("referee side-locked layout moves the team buttons without changing their commands", () => {
+    const updateMatch = vi.fn()
+    render(<ScoreBoard presentation="referee" match={makeMatch({ courtSides: { teamA: "right", teamB: "left" } })} updateMatch={updateMatch} />)
+    fireEvent.click(screen.getByRole("button", { name: "match.fixedPlayers" }))
+    const buttons = screen.getAllByRole("button", { name: /^Очко:/ })
+    expect(buttons[0].getAttribute("aria-label")).toBe("Очко: B1 / B2")
+    fireEvent.click(buttons[0])
+    expect(updateMatch.mock.calls[0][1]).toMatchObject({ command: "point", args: { team: "teamB" } })
+  })
+
+  it("referee announces the latest point from the journal and updates for a remote action", () => {
+    const { rerender } = render(<ScoreBoard presentation="referee" match={makeMatch({ revision: 1 })} updateMatch={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: "Очко: A1 / A2" }))
+    expect(screen.getByLabelText("Последнее действие").textContent).toContain("Очко A1 / A2")
+    rerender(<ScoreBoard presentation="referee" match={makeMatch({ revision: 2, events: [{ id: "remote", at: "2026-09-14T10:00:00Z", setIndex: 0, gameIndex: 0, type: "point", actor: "teamB", payload: {} }] })} updateMatch={vi.fn()} />)
+    expect(screen.getByLabelText("Последнее действие").textContent).toContain("Очко B1 / B2")
+  })
+
   it("renders both teams' game scores", () => {
     render(<ScoreBoard match={makeMatch()} updateMatch={() => {}} />)
     // Two big score buttons, both showing "0" at the start of a game.

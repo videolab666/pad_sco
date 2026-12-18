@@ -23,9 +23,10 @@ import { CircleDot } from "lucide-react"
 import { switchServer, swapCourtSides } from "@/lib/scoring-logic"
 import { applyPointWithExtras } from "@/lib/apply-point"
 import { postResultIfConfigured } from "@/lib/result-poster"
+import { RefereeScoreView } from "@/components/referee-score-view"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ScoreBoard({ match, updateMatch }: { match: any; updateMatch: any }) {
+export function ScoreBoard({ match, updateMatch, presentation = "default" }: { match: any; updateMatch: any; presentation?: "default" | "referee" }) {
   const [showMatchEndDialog, setShowMatchEndDialog] = useState(false)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [pendingMatchUpdate, setPendingMatchUpdate] = useState<any>(null)
@@ -542,6 +543,22 @@ export function ScoreBoard({ match, updateMatch }: { match: any; updateMatch: an
         </AlertDialogContent>
       </AlertDialog>
 
+      {presentation === "referee" ? (
+        <RefereeScoreView
+          match={displayMatch}
+          onPoint={handleScoreClick}
+          onUndo={handleUndoPoint}
+          canUndo={hasUndoableJournal || matchHistory.length > 0}
+          undoNotice={undoNotice}
+          disabled={displayMatch.isCompleted || !updateMatch}
+          fixedSides={fixedSides}
+          onFixedSidesChange={(value) => {
+            setFixedSides(value)
+            window.dispatchEvent(new CustomEvent("fixedSidesChanged", { detail: { value } }))
+          }}
+          importantEvent={getImportantEventText() ?? ""}
+        />
+      ) : <>
       <div className="flex items-center justify-center mb-4 w-full">
         <Tabs
           defaultValue={fixedSides ? "sides" : "players"}
@@ -952,6 +969,7 @@ export function ScoreBoard({ match, updateMatch }: { match: any; updateMatch: an
           </div>
         </div>
       )}
+      </>}
     </>
   )
 }

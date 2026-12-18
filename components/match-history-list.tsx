@@ -73,9 +73,10 @@ type Match = {
 
 interface MatchHistoryListProps {
   showControls?: boolean
+  showViewerLink?: boolean
 }
 
-export function MatchHistoryList({ showControls = false }: MatchHistoryListProps) {
+export function MatchHistoryList({ showControls = false, showViewerLink = false }: MatchHistoryListProps) {
   const [matches, setMatches] = useState<Match[]>([])
   const [filteredMatches, setFilteredMatches] = useState<Match[]>([])
   const [courtFilter, setCourtFilter] = useState<string>("all")
@@ -360,6 +361,7 @@ export function MatchHistoryList({ showControls = false }: MatchHistoryListProps
               </div>
             </div>
 
+            {showViewerLink && <Button variant="outline" size="sm" asChild className="mt-4"><Link href={`/match/${encodeURIComponent(match.id)}/view`}><Eye className="mr-2 h-4 w-4" />Просмотр</Link></Button>}
             {showControls && (
               <div className="flex justify-between mt-4">
                 <Button

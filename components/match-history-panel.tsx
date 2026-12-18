@@ -64,8 +64,8 @@ export function MatchHistoryPanel({ match }: Props) {
               <li key={e.id} className="border-b border-muted/40 pb-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Badge variant="outline" className="text-[10px] uppercase">{e.type}</Badge>
-                    {e.actor && <Badge variant="secondary" className="text-[10px]">{e.actor}</Badge>}
+                    <Badge variant="outline" className="text-[10px]">{FILTERS.some(f => f.key === e.type) ? t(`extras.${FILTERS.find(f => f.key === e.type)!.labelKey}`) : e.type}</Badge>
+                    {e.actor && <Badge variant="secondary" className="text-[10px] max-w-36 truncate" title={e.actor === "teamA" || e.actor === "teamB" ? match[e.actor]?.players?.map((p: { name: string }) => p.name).join(" / ") : e.actor}>{e.actor === "teamA" || e.actor === "teamB" ? match[e.actor]?.players?.map((p: { name: string }) => p.name).join(" / ") : e.actor}</Badge>}
                     <span className="truncate text-xs text-muted-foreground">
                       {t("extras.historyLocation", { set: e.setIndex + 1, game: e.gameIndex + 1 })}
                     </span>

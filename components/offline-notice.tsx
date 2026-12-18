@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Info } from "lucide-react"
 import { isSupabaseAvailable } from "@/lib/supabase"
+import { useLanguage } from "@/contexts/language-context"
 
-export function OfflineNotice() {
+export function OfflineNotice({ compact = false }: { compact?: boolean }) {
+  const { language } = useLanguage()
   const [isOffline, setIsOffline] = useState(true)
   const [isChecking, setIsChecking] = useState(true)
 
@@ -29,13 +31,15 @@ export function OfflineNotice() {
 
   if (isChecking || !isOffline) return null
 
+  if (compact) return <p role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{language === "en" ? "No server connection" : language === "uk" ? "Немає з’єднання із сервером" : "Нет соединения с сервером"}</p>
+
   return (
     <Alert className="bg-amber-50 border-amber-200 mb-4">
       <Info className="h-4 w-4 text-amber-800" />
       <AlertTitle className="text-amber-800">Автономный режим</AlertTitle>
       <AlertDescription className="text-amber-800">
         Приложение работает в автономном режиме. Данные сохраняются только на этом устройстве и будут доступны только в
-        этом браузере. Для сохранения важных матчей используйте функцию экспорта в разделе "Экспорт/Импорт".
+        этом браузере. Экспорт матча доступен в разделе «Инструменты администратора».
       </AlertDescription>
     </Alert>
   )

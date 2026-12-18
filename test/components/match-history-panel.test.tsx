@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen, cleanup, fireEvent } from "@testing-library/react"
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react"
 
 vi.mock("@/contexts/language-context", () => ({
   useLanguage: () => ({
@@ -38,18 +38,21 @@ beforeEach(() => cleanup())
 describe("MatchHistoryPanel", () => {
   it("renders all events under the All filter (newest first)", () => {
     render(<MatchHistoryPanel match={makeMatch()} />)
-    // 3 event rows with .type badges.
-    expect(screen.getByText("point")).toBeTruthy()
-    expect(screen.getByText("manual-score-edit")).toBeTruthy()
-    expect(screen.getByText("timer")).toBeTruthy()
+    const rows = within(screen.getByRole("list")).getAllByRole("listitem")
+    expect(rows).toHaveLength(3)
+    expect(rows[0].textContent).toContain("extras.historyTimer")
+    expect(rows[1].textContent).toContain("extras.historyEdits")
+    expect(rows[2].textContent).toContain("extras.historyPoints")
   })
 
   it("filters to just points when the Points filter is clicked", () => {
     render(<MatchHistoryPanel match={makeMatch()} />)
     fireEvent.click(screen.getByRole("button", { name: /extras\.historyPoints/ }))
-    expect(screen.getByText("point")).toBeTruthy()
-    expect(screen.queryByText("manual-score-edit")).toBeNull()
-    expect(screen.queryByText("timer")).toBeNull()
+    const list = within(screen.getByRole("list"))
+    expect(list.getAllByRole("listitem")).toHaveLength(1)
+    expect(list.getByText("extras.historyPoints")).toBeTruthy()
+    expect(list.queryByText("extras.historyEdits")).toBeNull()
+    expect(list.queryByText("extras.historyTimer")).toBeNull()
   })
 
   it("renders an empty-state hint when there are no events", () => {

@@ -48,22 +48,23 @@ export function PowerPlayControls({ match, updateMatch }: Props) {
         key={team}
         size="sm"
         variant={active ? "default" : "outline"}
-        className={active ? "bg-amber-500 hover:bg-amber-600 text-black" : ""}
+        // Long names wrap inside the button instead of widening the page.
+        className={`h-auto min-h-9 min-w-0 gap-1 whitespace-normal py-1 ${active ? "bg-amber-500 hover:bg-amber-600 text-black" : ""}`}
         onClick={() => onToggle(team)}
         disabled={match.isCompleted || (!active && left === 0)}
       >
-        {active ? <Zap className="h-4 w-4 mr-1" /> : <ZapOff className="h-4 w-4 mr-1" />}
-        {teamName}
-        <Badge variant="secondary" className="ml-1 px-1 py-0 text-[10px]">{left}</Badge>
+        {active ? <Zap className="h-4 w-4" /> : <ZapOff className="h-4 w-4" />}
+        <span className="min-w-0 text-left leading-tight [overflow-wrap:anywhere]">{teamName}</span>
+        <Badge variant="secondary" className="shrink-0 px-1 py-0 text-[10px]">{left}</Badge>
       </Button>
     )
   }
 
   return (
     <Card className="shadow-sm">
-      <CardContent className="p-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{t("extras.powerPlay")}</span>
-        <div className="flex gap-1">
+      <CardContent className="p-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="shrink-0 text-xs text-muted-foreground">{t("extras.powerPlay")}</span>
+        <div className="grid min-w-0 flex-1 basis-56 grid-cols-2 gap-1">
           {renderTeam("teamA", teamAActive)}
           {renderTeam("teamB", teamBActive)}
         </div>

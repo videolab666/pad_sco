@@ -187,16 +187,16 @@ export default function MatchViewPage({ params }: MatchParams) {
       )}
 
       {!isFullScreen && (
-        <div className="container max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div className="container max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 justify-between items-center">
           <Button
             variant="outline"
             className="text-white border-gray-700 hover:bg-gray-800 bg-gray-800"
-            onClick={() => router.push(`/match/${matchId}`)}
+            onClick={() => router.push("/watch")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("matchPage.backToMatchControl")}
+            {t("common.back")}
           </Button>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <ScoreboardSettings settings={settings} onSettingsChange={setSettings} />
             <SoundToggle enabled={soundsEnabled} onToggle={toggleSounds} />
             <Button

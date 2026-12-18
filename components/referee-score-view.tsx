@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { ArrowLeftRight, CircleDot, RotateCcw, Trophy } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { uiCopy } from "@/lib/ui-copy"
@@ -17,10 +18,12 @@ interface Props {
   onFixedSidesChange: (value: boolean) => void
   disabled: boolean
   importantEvent: string
+  /** Rendered at the bottom of the card, right after the set scores. */
+  footer?: ReactNode
 }
 
 /** Presentation only: every command is handled by the existing ScoreBoard owner. */
-export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, fixedSides, onFixedSidesChange, disabled, importantEvent }: Props) {
+export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, fixedSides, onFixedSidesChange, disabled, importantEvent, footer }: Props) {
   const { language, t } = useLanguage()
   const copy = uiCopy(language)
   const order: TeamKey[] = fixedSides && match.courtSides?.teamA === "right" ? ["teamB", "teamA"] : ["teamA", "teamB"]
@@ -72,6 +75,7 @@ export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, 
       <div className="referee-sets" aria-label={t("match.set")}>
         {sets.map((set, i) => <div className="referee-set" key={i}><span>{t("match.set")} {i + 1}</span><strong>{set[order[0]]} : {set[order[1]]}</strong></div>)}
       </div>
+      {footer}
     </div>
   )
 }

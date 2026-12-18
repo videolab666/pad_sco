@@ -20,6 +20,42 @@ import { RallyStatsDialog } from "@/components/rally-stats-dialog"
 import { uiCopy } from "@/lib/ui-copy"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function manualSwitchSides(match: any, updateMatch: any) {
+  const updatedMatch = { ...match, history: [] }
+  updatedMatch.courtSides = swapCourtSides(updatedMatch.courtSides)
+  updatedMatch.shouldChangeSides = false
+  updateMatch(updatedMatch, { command: "switch-sides", args: {}, clientId: "score-controls" })
+}
+
+// Stage 3 / B4: switchServer теперь единый — импортируется из движка.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function manualSwitchServer(match: any, updateMatch: any) {
+  const updatedMatch = { ...match, history: [] }
+  switchServer(updatedMatch)
+  updateMatch(updatedMatch, {
+    command: "set-server",
+    args: { team: updatedMatch.currentServer.team, playerIndex: updatedMatch.currentServer.playerIndex },
+    clientId: "score-controls",
+  })
+}
+
+/** Referee score card footer: court positions plus the server / sides switches. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function RefereeCourtPanel({ match, updateMatch }: { match: any; updateMatch: any }) {
+  const { t } = useLanguage()
+  if (!match) return null
+  return (
+    <div className="referee-court">
+      <CourtPreview match={match} />
+      <div className="referee-quick-actions">
+        <Button variant="outline" onClick={() => manualSwitchServer(match, updateMatch)} disabled={match.isCompleted || !updateMatch}><RepeatIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchServer")}</Button>
+        <Button variant="outline" onClick={() => manualSwitchSides(match, updateMatch)} disabled={match.isCompleted || !updateMatch}><ArrowLeftRightIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchSides")}</Button>
+      </div>
+    </div>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function ScoreControls({ match, updateMatch, presentation = "default", children }: { match: any; updateMatch: any; presentation?: "default" | "referee"; children?: ReactNode }) {
   const { soundsEnabled, playSound, toggleSounds } = useSoundEffects()
   const { t, language } = useLanguage()
@@ -59,31 +95,6 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
 
   const currentSet = match.score.currentSet
 
-  const manualSwitchSides = () => {
-    const updatedMatch = { ...match, history: [] }
-
-    updatedMatch.courtSides = swapCourtSides(updatedMatch.courtSides)
-
-    updatedMatch.shouldChangeSides = false
-
-    updateMatch(updatedMatch, { command: "switch-sides", args: {}, clientId: "score-controls" })
-  }
-
-  // Stage 3 / B4: switchServer теперь единый — импортируется из движка.
-
-  const manualSwitchServer = () => {
-    const updatedMatch = { ...match }
-
-    updatedMatch.history = []
-
-    switchServer(updatedMatch)
-
-    updateMatch(updatedMatch, {
-      command: "set-server",
-      args: { team: updatedMatch.currentServer.team, playerIndex: updatedMatch.currentServer.playerIndex },
-      clientId: "score-controls",
-    })
-  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const renderPlayerNames = (team: any) => {
@@ -111,12 +122,9 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
 
   if (presentation === "referee") return (
     <div>
-      <div className="referee-quick-actions">
-        <Button variant="outline" onClick={manualSwitchServer} disabled={match.isCompleted}><RepeatIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchServer")}</Button>
-        <Button variant="outline" onClick={manualSwitchSides} disabled={match.isCompleted}><ArrowLeftRightIcon className="h-4 w-4 mr-2 shrink-0" />{t("match.switchSides")}</Button>
-      </div>
+      {/* Court positions and server / sides switches live in the score card (RefereeCourtPanel). */}
       <TiebreakChoiceDialog match={match} updateMatch={updateMatch} />
-      <div className="mt-3"><NewBallsIndicator match={match} updateMatch={updateMatch} /></div>
+      <div><NewBallsIndicator match={match} updateMatch={updateMatch} /></div>
       <details className="mt-2"><summary>{copy.actions}</summary><div className="referee-action-buttons">
         <TossDialog match={match} updateMatch={updateMatch} />
         <AdjustScoreDialog match={match} updateMatch={updateMatch} />
@@ -126,7 +134,6 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
         {children && <details className="referee-rules"><summary>{copy.rules}</summary><div>{children}</div></details>}
         <div className="mt-3"><PowerPlayControls match={match} updateMatch={updateMatch} /><MatchTimerPanel match={match} updateMatch={updateMatch} /></div>
       </details>
-      <details><summary>{copy.courtView}</summary><div><CourtPreview match={match} /></div></details>
       <div className="mt-3 border-t pt-3"><EndMatchDialog match={match} updateMatch={updateMatch} /></div>
     </div>
   )
@@ -154,7 +161,7 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
         <Button
           variant="outline"
           className="flex-1 text-xs sm:text-sm py-1 sm:py-2 score-button transition-all hover:bg-blue-50"
-          onClick={manualSwitchServer}
+          onClick={() => manualSwitchServer(match, updateMatch)}
           disabled={match.isCompleted}
         >
           <RepeatIcon className="h-4 w-4 mr-1" />
@@ -164,7 +171,7 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
         <Button
           variant="outline"
           className="flex-1 text-xs sm:text-sm py-1 sm:py-2 score-button transition-all hover:bg-blue-50"
-          onClick={manualSwitchSides}
+          onClick={() => manualSwitchSides(match, updateMatch)}
           disabled={match.isCompleted}
         >
           <ArrowLeftRightIcon className="h-4 w-4 mr-1" />

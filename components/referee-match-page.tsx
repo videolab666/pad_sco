@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowLeft, History, Share2, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ScoreBoard } from "@/components/score-board"
-import { ScoreControls } from "@/components/score-controls"
+import { RefereeCourtPanel, ScoreControls } from "@/components/score-controls"
 import { MatchSettings } from "@/components/match-settings"
 import { MatchHistoryPanel } from "@/components/match-history-panel"
 import { ShareCardButton } from "@/components/share-card-button"
@@ -59,7 +59,7 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
       <OfflineNotice compact />
       <div className="referee-grid">
         <div className="referee-primary" id="score">
-          <ScoreBoard match={match} updateMatch={updateMatch} presentation="referee" />
+          <ScoreBoard match={match} updateMatch={updateMatch} presentation="referee" refereeFooter={<RefereeCourtPanel match={match} updateMatch={updateMatch} />} />
         </div>
         <div className="referee-side">
           <section className="referee-panel" id="actions" aria-labelledby="referee-actions-title">

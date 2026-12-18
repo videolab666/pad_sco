@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { getGameScoreDisplay, getImportantEventType, getServeSide as getServeSideView, isPlayerServing } from "@/lib/match-view"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, type ReactNode } from "react"
 import { undoLastScoringEvent, verifyJournal } from "@/lib/match-undo"
 import { appendStateOverrideEvent, scoreStateOf } from "@/lib/match-events"
 import {
@@ -26,7 +26,7 @@ import { postResultIfConfigured } from "@/lib/result-poster"
 import { RefereeScoreView } from "@/components/referee-score-view"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ScoreBoard({ match, updateMatch, presentation = "default" }: { match: any; updateMatch: any; presentation?: "default" | "referee" }) {
+export function ScoreBoard({ match, updateMatch, presentation = "default", refereeFooter }: { match: any; updateMatch: any; presentation?: "default" | "referee"; refereeFooter?: ReactNode }) {
   const [showMatchEndDialog, setShowMatchEndDialog] = useState(false)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [pendingMatchUpdate, setPendingMatchUpdate] = useState<any>(null)
@@ -557,6 +557,7 @@ export function ScoreBoard({ match, updateMatch, presentation = "default" }: { m
             window.dispatchEvent(new CustomEvent("fixedSidesChanged", { detail: { value } }))
           }}
           importantEvent={getImportantEventText() ?? ""}
+          footer={refereeFooter}
         />
       ) : <>
       <div className="flex items-center justify-center mb-4 w-full">

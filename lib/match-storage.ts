@@ -117,9 +117,15 @@ const transformMatchFromSupabase = (match: any) => matchFromRow(match)
 // пропускаме сетевые пробы isSupabaseAvailable/checkTablesExist — realtime-
 // канал уже подключён, значит база доступна; каждое очко больше не порождает
 // 2 служебных запроса + SELECT 50 матчей с пробами.
-export const getMatches = async (opts?: { probe?: boolean }) => {
+/**
+ * Recent matches for lists. `fallbackToLocal: false` (used by the live list
+ * refresh) returns null when the server read fails, so a transient error keeps
+ * the list on screen instead of swapping in this browser's stale local copy.
+ */
+export const getMatches = async (opts?: { probe?: boolean; fallbackToLocal?: boolean }) => {
   if (typeof window === "undefined") return []
   const probe = opts?.probe !== false
+  const fallbackToLocal = opts?.fallbackToLocal !== false
 
   try {
     if (probe) {
@@ -151,20 +157,23 @@ export const getMatches = async (opts?: { probe?: boolean }) => {
           logEvent("debug", tSync("logMessages.supabaseAvailableGetting"), "getMatches")
         }
 
-        // Оптимизация: выбираем только нужные поля и увеличиваем лимит до 50 матчей
+        // Only the columns the lists show. `select("*")` pulled every match's
+        // event journal (`extras`) — ~800 KB for 50 matches, slower than the
+        // timeout — so the list kept falling back to a stale local copy.
         // Важно: НЕ фильтруем по is_completed, чтобы получить ВСЕ матчи
         const { data, error, status } = await supabase
           .from("matches")
-          .select("*")
+          .select("id,type,format,created_at,team_a,team_b,score,is_completed,winner,court_number,created_via_court_link")
           .order("created_at", { ascending: false })
-          .limit(50) // Увеличиваем лимит с 20 до 50
-          .abortSignal(AbortSignal.timeout(5000))
+          .limit(50)
+          .abortSignal(AbortSignal.timeout(10000))
 
         if (error) {
           logEvent("error", tSync("logMessages.errorMatchFromSupabase", { error: error.message }), "getMatches", {
             error,
             status,
           })
+          if (!fallbackToLocal) return null
         } else if (data) {
           if (probe) {
             logEvent("info", tSync("logMessages.restoredFromLocal", { count: data.length }), "getMatches")
@@ -231,7 +240,7 @@ export const getMatches = async (opts?: { probe?: boolean }) => {
     return matches || []
   } catch (error) {
     logEvent("error", tSync("logMessages.errorGettingMatches"), "getMatches", error)
-    return []
+    return fallbackToLocal ? [] : null
   }
 }
 
@@ -1128,8 +1137,9 @@ export const subscribeToMatchesListUpdates = (callback: any) => {
     const payload = lastPayload
     lastPayload = null
     try {
-      const matches = await getMatches({ probe: false })
-      if (!disposed) callback(matches, payload)
+      // A failed read keeps the current list (null) — never a stale local copy.
+      const matches = await getMatches({ probe: false, fallbackToLocal: false })
+      if (!disposed && matches) callback(matches, payload)
     } finally {
       inFlight = false
     }

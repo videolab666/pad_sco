@@ -8,6 +8,7 @@ import { ru, enUS } from "date-fns/locale"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { getMatches, subscribeToMatchesListUpdates } from "@/lib/match-storage"
+import { sortMatchesForList } from "@/lib/match-list-sort"
 import { useLanguage } from "@/contexts/language-context"
 
 export function MatchList({ limit }: { limit?: number }) {
@@ -21,16 +22,9 @@ export function MatchList({ limit }: { limit?: number }) {
       try {
         setLoading(true)
         setError(null)
-        const matchList = await getMatches()
-        // Сортируем матчи: сначала незавершенные, потом завершенные
-        const sortedMatches = [...matchList].sort((a, b) => {
-          // Сначала сортируем по статусу завершения
-          if (a.isCompleted !== b.isCompleted) {
-            return a.isCompleted ? 1 : -1 // Незавершенные в начале
-          }
-          // Если статус одинаковый, сортируем по дате (от новых к старым)
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        })
+        const matchList = (await getMatches()) ?? []
+        // Live matches first, then finished; newest first in each group.
+        const sortedMatches = sortMatchesForList(matchList as Match[])
         setMatches(sortedMatches)
         // Полный список в консоль — только в dev: на проде логировался на
         // каждое realtime-событие (каждое очко) и грузил браузер.
@@ -54,48 +48,19 @@ export function MatchList({ limit }: { limit?: number }) {
     // Подписываемся на обновления списка матчей в реальном времени
     const unsubscribe = subscribeToMatchesListUpdates((updatedMatches: Match[]) => {
       if (updatedMatches && Array.isArray(updatedMatches)) {
-        // Сортируем обновленные матчи: сначала незавершенные, потом завершенные
-        const sortedMatches = [...updatedMatches].sort((a, b) => {
-          // Сначала сортируем по статусу завершения
-          if (a.isCompleted !== b.isCompleted) {
-            return a.isCompleted ? 1 : -1 // Незавершенные в начале
-          }
-          // Если статус одинаковый, сортируем по дате (от новых к старым)
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        })
+        const sortedMatches = sortMatchesForList(updatedMatches)
         setMatches(sortedMatches)
       }
     })
 
-    // Также добавим обработчик события storage для обновления списка матчей
-    const handleStorageChange = async () => {
-      try {
-        const matchList = await getMatches()
-        // Сортируем матчи: сначала незавершенные, потом завершенные
-        const sortedMatches = [...matchList].sort((a, b) => {
-          // Сначала сортируем по статусу завершения
-          if (a.isCompleted !== b.isCompleted) {
-            return a.isCompleted ? 1 : -1 // Незавершенные в начале
-          }
-          // Если статус одинаковый, сортируем по дате (от новых к старым)
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        })
-        setMatches(sortedMatches)
-        // И в функции handleStorageChange после setMatches(sortedMatches)
-        console.log("Обновленные матчи:", sortedMatches)
-      } catch (error) {
-        console.error("Ошибка при обновлении матчей:", error)
-      }
-    }
-
-    window.addEventListener("storage", handleStorageChange)
+    // Changes from other tabs ("storage") are already handled by the list
+    // subscription (debounced, server-only refresh).
 
     return () => {
       // Отписываемся при размонтировании компонента
       if (unsubscribe) {
         unsubscribe()
       }
-      window.removeEventListener("storage", handleStorageChange)
     }
   }, [])
 

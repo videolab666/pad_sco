@@ -1,5 +1,6 @@
 import {
   getFinalSetTiebreakLength,
+  getGoldenPointDeuceThreshold,
   getSetsToWin,
   isFinalSetGamesTo12,
   isFinalSetNoTiebreak,
@@ -31,6 +32,8 @@ interface CurrentSet {
   isTiebreak: boolean;
   isSuperTiebreak?: boolean;
   tiebreak?: { teamA: number; teamB: number };
+  /** Receiver-select tiebreaks: points added to this tiebreak's target by the receiver's choice. */
+  tiebreakPlus?: number;
 }
 
 interface SavedSet {
@@ -48,6 +51,12 @@ interface MatchSettings {
   tiebreakEnabled: boolean;
   tiebreakType: string;
   tiebreakFormat?: string;
+  /**
+   * Who serves first in the set after a tiebreak. "receiver-first" (default,
+   * ITF / FIP rules): the player who received first in the tiebreak.
+   * "continue": the plain rotation just carries on (simplified club rules).
+   */
+  serveAfterTiebreak?: "receiver-first" | "continue";
   tiebreakLength?: number;
   tiebreakAt?: string;
   finalSetTiebreak: boolean;
@@ -110,23 +119,20 @@ export function applyScoreIncrement(match: Match, team: TeamKey): Match {
     if (typeof currentSet.currentGame[team] !== "number") currentSet.currentGame[team] = 0;
     (currentSet.currentGame[team] as number)++;
 
-    let pointsToWin = 7;
-    if (currentSet.isSuperTiebreak) {
-      pointsToWin = getFinalSetTiebreakLength(updatedMatch.settings);
-    } else {
-      pointsToWin = updatedMatch.settings.tiebreakLength || 7;
-    }
+    // Same target / margin as the indicators (getTiebreakPointsToWin).
+    const pointsToWin = getTiebreakPointsToWin(updatedMatch);
     // Check for tiebreak win
     if (
       (currentSet.currentGame[team] as number) >= pointsToWin &&
       (currentSet.currentGame[team] as number) - (currentSet.currentGame[otherTeam] as number) >=
-        getTiebreakWinMargin(updatedMatch.settings)
+        getTiebreakPointMargin(updatedMatch.settings)
     ) {
       currentSet.tiebreak = {
         teamA: currentSet.currentGame.teamA as number,
         teamB: currentSet.currentGame.teamB as number,
       };
       currentSet[team]++;
+      setServerAfterTiebreak(updatedMatch);
       return winSet(team, updatedMatch);
     }
     // Switch server every 2 points (except first)
@@ -342,8 +348,26 @@ export function commitSetWin(match: Match, team: TeamKey): Match {
   return winSet(team, next);
 }
 
-function getTiebreakWinMargin(settings: MatchSettings): number {
-  return settings.tiebreakFormat === "sudden-death" ? 1 : 2;
+/**
+ * Server for the first game after a tiebreak. In a tiebreak the server of
+ * point n is F + floor(n / 2) (F = first server; changes after point 1, then
+ * every two points), so after P points F = current - floor(P / 2). Under the
+ * rules the next set opens with the player after F in the rotation (the
+ * tiebreak's first receiver). Derived from the live server, so a referee's
+ * manual server correction inside the tiebreak is respected.
+ */
+function setServerAfterTiebreak(match: Match): void {
+  if ((match.settings as MatchSettings).serveAfterTiebreak === "continue") return;
+  const cg = match.score.currentSet.currentGame;
+  const points = coerceTiebreakPoint(cg.teamA) + coerceTiebreakPoint(cg.teamB);
+  rotateServer(match, 1 - Math.floor(points / 2));
+}
+
+/** Moves the server `steps` places along the rotation (negative = backwards). */
+function rotateServer(match: Match, steps: number): void {
+  const cycle = match.format === "singles" ? 2 : 4; // A1→B1→A2→B2 in doubles
+  let n = ((steps % cycle) + cycle) % cycle;
+  while (n-- > 0) switchServer(match);
 }
 
 /**
@@ -362,7 +386,12 @@ export function getSetTargets(match: any): {
   const scoringSystem = settings.scoringSystem || "classic";
   const defaultGames = settings.gamesPerSet || (scoringSystem === "fast4" ? 4 : 6);
   const currentSetIndex = match?.score?.sets?.length ?? 0;
-  const isDecidingSet = currentSetIndex + 1 === settings.sets;
+  const totalSets = Number(settings.sets);
+  // With "N + match tiebreak" the decider is the match tiebreak itself, played
+  // after N sets (index N); otherwise it is the N-th set (index N - 1).
+  const isDecidingSet = isMatchTiebreakFormat(settings)
+    ? currentSetIndex === totalSets
+    : currentSetIndex + 1 === totalSets;
   const finalSetGoesTo12 = isDecidingSet && isFinalSetGamesTo12(settings);
   const gamesNeededToWin = finalSetGoesTo12
     ? 12
@@ -372,12 +401,15 @@ export function getSetTargets(match: any): {
   return { gamesNeededToWin, tiebreakAt, isDecidingSet, finalSetGoesTo12 };
 }
 
-function isGoldenPointActive(settings: MatchSettings, deuceCount: number): boolean {
-  const format = settings.goldenPointFormat || (settings.scoringSystem === "no-ad" ? "first-deuce" : "none");
-  const requiredDeuce =
-    format === "first-deuce" ? 0 : format === "second-deuce" ? 1 : format === "third-deuce" ? 2 : Number.POSITIVE_INFINITY;
-
-  return deuceCount >= requiredDeuce;
+/**
+ * Whether 40-40 is a single deciding point (golden / star point) at this deuce.
+ * The one rule shared by point application (applyScoreIncrement) and every
+ * indicator. `deuceCount` = how many times the game has come back to deuce
+ * from advantage (0 at the first 40-40).
+ */
+function isGoldenPointActive(settings: Partial<MatchSettings> | undefined, deuceCount: number): boolean {
+  const format = settings?.goldenPointFormat || (settings?.scoringSystem === "no-ad" ? "first-deuce" : "none");
+  return deuceCount >= getGoldenPointDeuceThreshold(format);
 }
 
 /**
@@ -428,17 +460,23 @@ export function getPointIndex(point: unknown): number {
   return point as number;
 }
 
+/** Points that win the current tiebreak: configured length + the receiver's choice (if any). */
 export function getTiebreakPointsToWin(match: any): number {
   const currentSet = match?.score?.currentSet;
-  if (currentSet?.isSuperTiebreak) {
-    return getFinalSetTiebreakLength(match.settings);
-  }
-  if (match.settings?.tiebreakLength) return match.settings.tiebreakLength;
-  return 7;
+  const base = currentSet?.isSuperTiebreak
+    ? getFinalSetTiebreakLength(match.settings)
+    : Number(match?.settings?.tiebreakLength) || 7;
+  return base + (Number(currentSet?.tiebreakPlus) || 0);
 }
 
+/**
+ * Winning margin in a tiebreak: 2 clear points, or 1 for sudden death and the
+ * receiver-select formats (once level one point short, the receiver picks how
+ * many more points to play and the first to reach them wins).
+ */
 function getTiebreakPointMargin(settings: any): number {
-  return settings?.tiebreakFormat === "sudden-death" ? 1 : 2;
+  const format = settings?.tiebreakFormat;
+  return format === "sudden-death" || String(format ?? "").startsWith("receiver-select") ? 1 : 2;
 }
 
 export function isGamePoint(match: any): TeamKey | "both" | false {
@@ -467,14 +505,7 @@ export function isGamePoint(match: any): TeamKey | "both" | false {
   const ai = getPointIndex(currentGame.teamA);
   const bi = getPointIndex(currentGame.teamB);
 
-  const deuceCount = currentGame.deuceCount || 0;
-  const goldenFormat = match.settings?.goldenPointFormat || (scoringSystem === "no-ad" ? "first-deuce" : "none");
-  const goldenDeuce =
-    goldenFormat === "first-deuce" ||
-    (goldenFormat === "second-deuce" && deuceCount >= 1) ||
-    (goldenFormat === "third-deuce" && deuceCount >= 2);
-
-  if (ai === 3 && bi === 3 && goldenDeuce) return "both";
+  if (ai === 3 && bi === 3 && isGoldenPointActive(match.settings, currentGame.deuceCount || 0)) return "both";
 
   if (scoringSystem === "no-ad" || scoringSystem === "fast4") {
     if (ai === 3 && bi === 3) return "both";
@@ -708,46 +739,125 @@ export function restartCurrentSetAsMatchTiebreak(match: Match): Match {
  */
 export function restartCurrentSet(match: Match): Match {
   if (!match) return match;
-  const completedSets = match.score?.sets?.length ?? 0;
-  const totalSets = Number((match.settings as any)?.sets) || 3;
-  const isDecidingSet = completedSets + 1 === totalSets;
+  // Same deciding-set rule as the engine (getSetTargets): with "N + match
+  // tiebreak" only the set after N sets is a match tiebreak.
+  const { isDecidingSet } = getSetTargets(match);
   const asMatchTiebreak = isDecidingSet && isMatchTiebreakFormat(match.settings as any);
   return asMatchTiebreak ? restartCurrentSetAsMatchTiebreak(match) : restartCurrentSetAsNormalSet(match);
 }
 
-export function getImportantPoint(match: any): { type: string | null; team: string | null } {
-  if (!match?.score?.currentSet) return { type: null, team: null };
+export type DecidingPoint = "golden" | "star";
+
+export interface ImportantPoint {
+  /** Base kind: MATCH POINT / SET POINT / GAME POINT / TIEBREAK POINT / TIEBREAK. */
+  type: string | null;
+  team: string | null;
+  /** Chances the leading team has before the score is level again (1 for "both"). */
+  count: number;
+  /** 40-40 played as one deciding point (golden point / FIP star point). */
+  deciding: DecidingPoint | null;
+  /** Ready-to-show text: "2 SET POINTS", "GOLDEN POINT", "STAR POINT", … */
+  label: string | null;
+}
+
+/** "SET POINT" ×1 → "SET POINT", ×3 → "3 SET POINTS". */
+function pluralPoint(base: string, count: number): string {
+  return count > 1 ? `${count} ${base}S` : base;
+}
+
+/**
+ * How many points in a row the leading team could lose and still hold game
+ * point: 40-0 → 3, 40-15 → 2, 40-30 / Ad → 1; in a tiebreak the point lead.
+ * 1 when both teams hold game point (a deciding point); 0 when nobody does.
+ * Set / match point counts are the same chances, so this serves all three.
+ */
+export function getGamePointCount(match: any): number {
+  const gp = isGamePoint(match);
+  if (!gp) return 0;
+  if (gp === "both") return 1;
+  const currentSet = match.score.currentSet;
+  const currentGame = currentSet.currentGame;
+  const otherTeam: TeamKey = gp === "teamA" ? "teamB" : "teamA";
+  if (currentSet.isTiebreak) {
+    const lead = coerceTiebreakPoint(currentGame[gp]) - coerceTiebreakPoint(currentGame[otherTeam]);
+    return Math.max(1, lead);
+  }
+  if (getPointIndex(currentGame[gp]) === 4) return 1; // advantage
+  return Math.max(1, 3 - getPointIndex(currentGame[otherTeam]));
+}
+
+/**
+ * 40-40 played as a single deciding point: "star" for the FIP Star Point
+ * (classic scoring, decisive at the third deuce), "golden" otherwise
+ * (golden point at the first / second deuce, no-ad, Fast4). Null when the
+ * current point is not a deciding one.
+ */
+export function getDecidingPoint(match: any): DecidingPoint | null {
+  const currentSet = match?.score?.currentSet;
+  if (!currentSet || currentSet.isTiebreak || match.isCompleted) return null;
+  const cg = currentSet.currentGame;
+  if (getPointIndex(cg?.teamA) !== 3 || getPointIndex(cg?.teamB) !== 3) return null;
+  if (isGamePoint(match) !== "both") return null;
+  const system = match.settings?.scoringSystem || "classic";
+  return system === "classic" && match.settings?.goldenPointFormat === "third-deuce" ? "star" : "golden";
+}
+
+const DECIDING_LABEL: Record<DecidingPoint, string> = { golden: "GOLDEN POINT", star: "STAR POINT" };
+
+export function getImportantPoint(match: any): ImportantPoint {
+  const none: ImportantPoint = { type: null, team: null, count: 0, deciding: null, label: null };
+  if (!match?.score?.currentSet) return none;
   // A finished match shows no important-point banner (SET POINT / TIEBREAK / …).
-  if (match.isCompleted) return { type: null, team: null };
+  if (match.isCompleted) return none;
 
   const isTiebreak = match.score.currentSet.isTiebreak || false;
+  const deciding = getDecidingPoint(match);
+  const gameCount = getGamePointCount(match);
+
+  const build = (type: string, team: TeamKey | "both"): ImportantPoint => {
+    const count = team === "both" ? 1 : gameCount;
+    // A deciding 40-40 that is "only" a game point reads GOLDEN / STAR POINT;
+    // when it also decides the set or match, that bigger stake is shown.
+    const label = deciding && (type === "GAME POINT" || type === "TIEBREAK POINT")
+      ? DECIDING_LABEL[deciding]
+      : pluralPoint(type, count);
+    return { type, team, count, deciding, label };
+  };
 
   const mp = isMatchPoint(match);
-  if (mp) return { type: "MATCH POINT", team: mp };
+  if (mp) return build("MATCH POINT", mp);
 
   const sp = isSetPoint(match);
-  if (sp) return { type: "SET POINT", team: sp };
+  if (sp) return build("SET POINT", sp);
 
   const gp = isGamePoint(match);
-  if (gp) return { type: isTiebreak ? "TIEBREAK POINT" : "GAME POINT", team: gp };
+  if (gp) return build(isTiebreak ? "TIEBREAK POINT" : "GAME POINT", gp);
 
-  return { type: isTiebreak ? "TIEBREAK" : null, team: null };
+  return isTiebreak ? { ...none, type: "TIEBREAK", label: "TIEBREAK" } : none;
 }
 
 /**
  * Break point — a game point held by the *receiving* team (a chance to break
  * the opponent's serve). Returns the team with the break point, or false.
+ * Never inside a tiebreak (no service games there, only mini-breaks).
  * `isGamePoint` already returns false for a completed match, so this does too.
  */
 export function isBreakPoint(match: any): TeamKey | "both" | false {
   if (!match?.score?.currentSet || !match.currentServer) return false;
+  if (match.score.currentSet.isTiebreak) return false;
   const gp = isGamePoint(match);
   if (!gp) return false;
   // Game point is a break point when it is NOT the serving team's.
   return gp !== match.currentServer.team ? gp : false;
 }
 
-/** Break-point counter for the current game (1/1 when active, else 0/0). */
-export function getBreakPointCount(match: any): { current: number; total: number } {
-  return isBreakPoint(match) ? { current: 1, total: 1 } : { current: 0, total: 0 };
+/** Break points in hand for the receivers: 0-40 → 3, 15-40 → 2, 30-40 / Ad → 1; 0 when none. */
+export function getBreakPointCount(match: any): number {
+  return isBreakPoint(match) ? getGamePointCount(match) : 0;
+}
+
+/** "BREAK POINT" / "2 BREAK POINTS" / "3 BREAK POINTS", or null. */
+export function getBreakPointLabel(match: any): string | null {
+  const count = getBreakPointCount(match);
+  return count ? pluralPoint("BREAK POINT", count) : null;
 }

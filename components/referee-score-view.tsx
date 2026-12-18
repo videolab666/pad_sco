@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { ArrowLeftRight, CircleDot, RotateCcw, Trophy } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { uiCopy } from "@/lib/ui-copy"
-import { getGameScoreDisplay, getServeSide, isPlayerServing } from "@/lib/match-view"
+import { getGameScoreDisplay, getServeReminderAfterTiebreak, getServeSide, isPlayerServing } from "@/lib/match-view"
 import type { Match, TeamKey } from "@/lib/types"
 import { getLastMatchAction } from "@/lib/match-action-label"
 
@@ -31,6 +31,7 @@ export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, 
   const sets: { teamA: number; teamB: number }[] = [...match.score.sets]
   if (!match.isCompleted) sets.push(match.score.currentSet)
   const lastAction = getLastMatchAction(match, language)
+  const serveReminder = getServeReminderAfterTiebreak(match)
 
   return (
     <div className="referee-score" data-testid="referee-score">
@@ -63,7 +64,7 @@ export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, 
           </div>
         ))}
       </div>
-      <div className="referee-serving" aria-live="polite">
+      <div className={`referee-serving${serveReminder ? " is-reminder" : ""}`} aria-live="polite">
         {match.isCompleted ? copy.completed : `${copy.serving}: ${match[match.currentServer.team].players[match.currentServer.playerIndex]?.name ?? "—"} · ${t(getServeSide(match) === "R" ? "match.rightSide" : "match.leftSide")}`}
       </div>
       <button type="button" className="referee-undo" onClick={onUndo} disabled={disabled || !canUndo}><RotateCcw size={18} aria-hidden="true" />{copy.undoPoint}</button>
@@ -71,7 +72,11 @@ export function RefereeScoreView({ match, onPoint, onUndo, canUndo, undoNotice, 
         <span>{copy.lastAction}</span><strong>{lastAction ?? copy.noActions}</strong>
       </div>
       {undoNotice && <p role="status" className="referee-notice">{t("match.undoUnavailable")}</p>}
-      <div className="referee-event" role="status">{importantEvent || "\u00a0"}</div>
+      {/* The event line keeps its height; at a new set after a tiebreak (no point
+          yet) it carries the serve reminder, so nothing shifts. */}
+      <div className={`referee-event${!importantEvent && serveReminder ? " is-reminder" : ""}`} role="status">
+        {importantEvent || (serveReminder ? (serveReminder === "continue" ? copy.serveReminderContinue : copy.serveReminderRules) : "\u00a0")}
+      </div>
       <div className="referee-sets" aria-label={t("match.set")}>
         {sets.map((set, i) => <div className="referee-set" key={i}><span>{t("match.set")} {i + 1}</span><strong>{set[order[0]]} : {set[order[1]]}</strong></div>)}
       </div>

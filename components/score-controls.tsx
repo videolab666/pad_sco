@@ -30,7 +30,8 @@ function manualSwitchSides(match: any, updateMatch: any) {
 // Stage 3 / B4: switchServer теперь единый — импортируется из движка.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function manualSwitchServer(match: any, updateMatch: any) {
-  const updatedMatch = { ...match, history: [] }
+  // Deep copy: switchServer mutates currentServer, shared by a shallow copy.
+  const updatedMatch = { ...JSON.parse(JSON.stringify(match)), history: [] }
   switchServer(updatedMatch)
   updateMatch(updatedMatch, {
     command: "set-server",

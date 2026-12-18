@@ -38,10 +38,11 @@ describe("Task 6 — option/margin tables", () => {
     expect(getTiebreakAddOptions("receiver-select-1-or-3")).toEqual([1, 3])
   })
 
-  it("getTiebreakWinMarginExt: sudden-death=1, everything else=2", () => {
+  it("getTiebreakWinMarginExt: two-clear=2; sudden-death and receiver-select=1", () => {
     expect(getTiebreakWinMarginExt("sudden-death")).toBe(1)
     expect(getTiebreakWinMarginExt("two-clear")).toBe(2)
-    expect(getTiebreakWinMarginExt("receiver-select-1-or-2")).toBe(2)
+    // After the receiver's choice the first to the new target wins.
+    expect(getTiebreakWinMarginExt("receiver-select-1-or-2")).toBe(1)
   })
 
   it("isPlainTiebreakFormat", () => {
@@ -58,12 +59,25 @@ describe("Task 6 — shouldAskTiebreakTargetChoice", () => {
     expect(shouldAskTiebreakTargetChoice(matchInTiebreak({ settings: { tiebreakFormat: "sudden-death" } }))).toBe(false)
   })
 
-  it("returns true when select-format is reaching target", () => {
-    const m = matchInTiebreak({
+  it("returns true only at a level score one point short of the target (6-6 to 7)", () => {
+    const level = matchInTiebreak({
+      settings: { tiebreakFormat: "receiver-select-1-or-2", tiebreakLength: 7 },
+      currentSet: { currentGame: { teamA: 6, teamB: 6 } },
+    })
+    expect(shouldAskTiebreakTargetChoice(level)).toBe(true)
+    const ahead = matchInTiebreak({
       settings: { tiebreakFormat: "receiver-select-1-or-2", tiebreakLength: 7 },
       currentSet: { currentGame: { teamA: 6, teamB: 5 } },
     })
-    expect(shouldAskTiebreakTargetChoice(m)).toBe(true)
+    expect(shouldAskTiebreakTargetChoice(ahead)).toBe(false)
+  })
+
+  it("returns false once the receiver has chosen for this tiebreak", () => {
+    const m = matchInTiebreak({
+      settings: { tiebreakFormat: "receiver-select-1-or-2", tiebreakLength: 7 },
+      currentSet: { currentGame: { teamA: 6, teamB: 6 }, tiebreakPlus: 1 },
+    })
+    expect(shouldAskTiebreakTargetChoice(m)).toBe(false)
   })
 
   it("returns false if not in tiebreak", () => {
@@ -97,13 +111,14 @@ describe("Task 6 — stage and apply choice", () => {
     expect(m.events[m.events.length - 1].type).toBe("manual-score-edit")
   })
 
-  it("apply raises tiebreakLength by the chosen offset and clears the pending choice", () => {
+  it("apply stores the choice on this tiebreak only and clears the pending choice", () => {
     let m = stageTiebreakChoice(
       matchInTiebreak({ settings: { tiebreakFormat: "receiver-select-1-or-2" } }),
       "teamA",
     )
     m = applyTiebreakChoice(m, 2)
-    expect(m.settings.tiebreakLength).toBe(9)
+    expect(m.settings.tiebreakLength).toBe(7) // later tiebreaks keep the configured length
+    expect(m.score.currentSet.tiebreakPlus).toBe(1) // 2 more points → first to 8
     expect(m.pendingTiebreakChoice).toBeUndefined()
   })
 
@@ -116,14 +131,16 @@ describe("Task 6 — stage and apply choice", () => {
     expect(same).toBe(m) // unchanged reference
   })
 
-  it("super-tiebreak chooses finalSetTiebreakLength instead", () => {
+  it("super-tiebreak: the choice extends the match tiebreak, settings untouched", () => {
     let m = matchInTiebreak({
       settings: { tiebreakFormat: "receiver-select-1-or-3", finalSetTiebreakLength: 10 },
-      currentSet: { isSuperTiebreak: true, currentGame: { teamA: 9, teamB: 8 } },
+      currentSet: { isSuperTiebreak: true, currentGame: { teamA: 9, teamB: 9 } },
     })
     m = stageTiebreakChoice(m, "teamB")
+    expect(m.pendingTiebreakChoice.baseTarget).toBe(10)
     m = applyTiebreakChoice(m, 3)
-    expect(m.settings.finalSetTiebreakLength).toBe(13)
+    expect(m.settings.finalSetTiebreakLength).toBe(10)
+    expect(m.score.currentSet.tiebreakPlus).toBe(2) // first to 12
   })
 
   it("buildPendingTiebreakChoice reflects current target and options", () => {

@@ -178,8 +178,9 @@ export function ScoreBoard({ match, updateMatch, presentation = "default", refer
       // Save to history
       setMatchHistory((prev) => [...prev, previousState])
 
-      // Create a copy of the match
-      const updatedMatch = { ...match }
+      // Deep copy: switchServer mutates currentServer, which a shallow copy
+      // would share with the live React state.
+      const updatedMatch = JSON.parse(JSON.stringify(match))
 
       // Switch server
       switchServer(updatedMatch)

@@ -251,7 +251,7 @@ const SCORING_SETTINGS_KEYS = [
   "sets", "gamesPerSet", "gamesPerSetOverrides", "tiebreakEnabled", "tiebreakFormat",
   "tiebreakLength", "tiebreakAt", "finalSetTiebreak", "finalSetFinish",
   "finalSetTiebreakLength", "scoringSystem", "goldenPointFormat", "goldenGame",
-  "isSuperSet", "superSetTarget", "superSetTiebreakAt", "windbreak",
+  "isSuperSet", "superSetTarget", "superSetTiebreakAt", "windbreak", "serveAfterTiebreak",
 ]
 
 function stateFingerprint(m: any): string {

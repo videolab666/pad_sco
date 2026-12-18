@@ -22,8 +22,8 @@ interface Props {
 
 /**
  * Auto-renders when match.pendingTiebreakChoice is set (receiver-select tiebreak
- * formats). The receiver picks +1, +2 or +3 — we apply it via the canonical
- * helper which raises tiebreakLength accordingly.
+ * formats) at a level score one point short of the target: the receiver picks
+ * how many more points to play (1 = next point wins, 2 = first to target + 1).
  */
 export function TiebreakChoiceDialog({ match, updateMatch }: Props) {
   const { t } = useLanguage()
@@ -59,7 +59,7 @@ export function TiebreakChoiceDialog({ match, updateMatch }: Props) {
         <div className="grid grid-cols-3 gap-2">
           {pending.options.map((o) => (
             <Button key={o} onClick={() => onPick(o)}>
-              {t("extras.tiebreakChoiceOption", { offset: o, target: pending.baseTarget + o })}
+              {t("extras.tiebreakChoiceOption", { offset: o, target: pending.baseTarget - 1 + o })}
             </Button>
           ))}
         </div>

@@ -170,3 +170,35 @@ describe("ScoreBoard component", () => {
     expect(screen.queryAllByRole("button", { name: "15" })).toHaveLength(0)
   })
 })
+
+describe("ScoreBoard: serve reminder after a tiebreak", () => {
+  const afterTiebreak = () =>
+    makeMatch({
+      score: {
+        teamA: 1, teamB: 0,
+        sets: [{ teamA: 7, teamB: 6, winner: "teamA", tiebreak: { teamA: 7, teamB: 3 } }],
+        currentSet: { teamA: 0, teamB: 0, games: [], currentGame: { teamA: 0, teamB: 0 }, isTiebreak: false },
+      },
+    })
+
+  it("shows the reminder in the event line at the start of a set after a tiebreak", () => {
+    const { container } = render(<ScoreBoard presentation="referee" match={afterTiebreak()} updateMatch={vi.fn()} />)
+    expect(screen.getByText("Проверьте подачу — по правилам после тай-брейка")).toBeDefined()
+    expect(container.querySelector(".referee-serving.is-reminder")).not.toBeNull()
+  })
+
+  it("is gone once the first point of the new set is played", () => {
+    const m = afterTiebreak()
+    m.score.currentSet.currentGame = { teamA: 15, teamB: 0 }
+    const { container } = render(<ScoreBoard presentation="referee" match={m} updateMatch={vi.fn()} />)
+    expect(screen.queryByText(/Проверьте подачу/)).toBeNull()
+    expect(container.querySelector(".referee-serving.is-reminder")).toBeNull()
+  })
+
+  it("names the simplified rule when the order just continues", () => {
+    const m = afterTiebreak()
+    m.settings = { ...m.settings, serveAfterTiebreak: "continue" } as any
+    render(<ScoreBoard presentation="referee" match={m} updateMatch={vi.fn()} />)
+    expect(screen.getByText("Проверьте подачу — по очереди после тай-брейка")).toBeDefined()
+  })
+})

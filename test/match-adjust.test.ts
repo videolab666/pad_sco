@@ -220,7 +220,8 @@ describe("reopenSetAt", () => {
   it("reopens the deciding match-tiebreak set as a super tiebreak", () => {
     const mt = backfillExtendedMatchState({
       id: "m",
-      settings: { sets: 3, tiebreakEnabled: true, finalSetTiebreak: true, finalSetFinish: "match-tiebreak-10" },
+      // "2 + match tiebreak": two sets, the third entry is the match tiebreak.
+      settings: { sets: 2, tiebreakEnabled: true, finalSetTiebreak: true, finalSetFinish: "match-tiebreak-10" },
       score: {
         teamA: 1, teamB: 2,
         sets: [

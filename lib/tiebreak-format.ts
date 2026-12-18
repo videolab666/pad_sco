@@ -7,10 +7,13 @@
 //   - SelectOneTwoOrThree         : picks +1, +2 or +3
 //   - SelectOneOrThree            : picks +1 or +3
 //
-// The current engine already handles "two-clear" and "sudden-death". This
-// module adds the three "select" variants by raising a pendingTiebreakChoice
-// when the base target is one point away, then completing the tiebreak once
-// the operator picks an offset.
+// The engine handles "two-clear" and "sudden-death". The three "select"
+// variants (as in the APK / squash "setting"): when the tiebreak is LEVEL one
+// point short of its target (6-6 in a tiebreak to 7), the receiver chooses
+// how many more points to play — 1 (next point wins) or 2 / 3 (first to 8 /
+// 9). From there the first team to reach the new target wins, no two-point
+// margin. The choice lives on the current set (`tiebreakPlus`), so it applies
+// to this tiebreak only and is asked once.
 
 import type { PendingTiebreakChoice, TeamKey, TiebreakFormatExt } from "./types"
 import { appendMatchEvent, appendStateOverrideEvent } from "./match-events"
@@ -31,7 +34,7 @@ export function getTiebreakAddOptions(format: string | undefined): number[] | nu
 
 /** Numeric margin used by the regular tiebreak win check. */
 export function getTiebreakWinMarginExt(format: string | undefined): number {
-  if (format === "sudden-death") return 1
+  if (format === "sudden-death" || getTiebreakAddOptions(format)) return 1
   return 2
 }
 
@@ -45,20 +48,20 @@ function baseTarget(match: any): number {
 }
 
 /**
- * Returns true when the current tiebreak score has reached `baseTarget - 1`
- * AND the configured format requires a receiver choice. Used by the engine to
- * stage a pendingTiebreakChoice instead of silently completing the tiebreak.
+ * True when a receiver-select tiebreak is level one point short of its target
+ * (6-6 in a tiebreak to 7) and the receiver has not chosen yet — the moment
+ * the scoreboard stages a pendingTiebreakChoice.
  */
 export function shouldAskTiebreakTargetChoice(match: any): boolean {
   const cs = match?.score?.currentSet
-  if (!cs?.isTiebreak) return false
+  if (!cs?.isTiebreak || cs.tiebreakPlus != null) return false
   const options = getTiebreakAddOptions(match?.settings?.tiebreakFormat)
   if (!options) return false
   const target = baseTarget(match)
   const cg = cs.currentGame ?? { teamA: 0, teamB: 0 }
   const a = typeof cg.teamA === "number" ? cg.teamA : 0
   const b = typeof cg.teamB === "number" ? cg.teamB : 0
-  return Math.max(a, b) >= target - 1
+  return a === b && a === target - 1
 }
 
 /** Build the pending-choice object that the scoreboard dialog will render. */
@@ -86,10 +89,9 @@ export function stageTiebreakChoice(match: any, receiver: TeamKey, now: Date = n
 }
 
 /**
- * Apply the receiver's chosen offset. The new effective target is
- * `baseTarget + offset` (sudden-death = +1, two-clear = +2, etc.). Returns a
- * new match with `settings.tiebreakLength` (or `finalSetTiebreakLength` when in
- * a super tiebreak) raised so the engine wins the tiebreak at the right score.
+ * Apply the receiver's choice: play `offset` more points (1 = the next point
+ * wins, 2 = first to target + 1, …). Stored on the current set only — the
+ * match settings, and so every later tiebreak, keep their configured length.
  */
 export function applyTiebreakChoice(match: any, offset: number, now: Date = new Date()): any {
   if (!match?.pendingTiebreakChoice) return match
@@ -97,21 +99,13 @@ export function applyTiebreakChoice(match: any, offset: number, now: Date = new 
   if (!choice.options.includes(offset)) return match
 
   const next = JSON.parse(JSON.stringify(match))
-  const cs = next.score?.currentSet
-  const isSuper = Boolean(cs?.isSuperTiebreak)
-  const newTarget = choice.baseTarget + offset
-  if (isSuper) {
-    next.settings = { ...next.settings, finalSetTiebreakLength: newTarget }
-  } else {
-    next.settings = { ...next.settings, tiebreakLength: newTarget }
-  }
+  const before = { tiebreakPlus: next.score?.currentSet?.tiebreakPlus ?? null }
+  if (next.score?.currentSet) next.score.currentSet.tiebreakPlus = offset - 1
   delete next.pendingTiebreakChoice
-  // Journaled as a full state override (with settings) so replay-based undo
-  // stays in sync — the choice changes how later tiebreak points replay.
-  return appendStateOverrideEvent(next, "apply-tiebreak-choice", { offset, newTarget, isSuper }, {
-    includeSettings: true,
-    now,
-  })
+  // Journaled as a state override (the score carries tiebreakPlus; settings
+  // included so a replay matches the live rules exactly) — replay-based undo
+  // keeps the choice for the following points.
+  return appendStateOverrideEvent(next, "apply-tiebreak-choice", before, { includeSettings: true, now })
 }
 
 /** True when the format does not require any operator choice (two-clear / sudden-death). */

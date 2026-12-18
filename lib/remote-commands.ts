@@ -596,6 +596,7 @@ export const REMOTE_RULES_KEYS = [
   "superSetTarget",
   "superSetTiebreakAt",
   "doublesServeSequence",
+  "serveAfterTiebreak",
 ] as const
 
 export interface RemoteBatchCommand {

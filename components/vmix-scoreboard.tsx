@@ -15,7 +15,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react"
 import { Trophy } from "lucide-react"
-import { getImportantPoint, isBreakPoint, getBreakPointCount } from "@/lib/scoring-logic"
+import { getImportantPoint, getBreakPointLabel } from "@/lib/scoring-logic"
 import { getImportantEventType, getGameScoreDisplay, getSetCellDisplay, isPlayerServing } from "@/lib/match-view"
 import { formatCountry, isSameCountryAllPlayers } from "@/lib/country-display"
 import { isSameAvatarAllPlayers } from "@/lib/avatar-display"
@@ -177,66 +177,9 @@ function getGradientStyle(useGradient: boolean, fromColor: string, toColor: stri
 }
 
 export function VmixScoreboard({ match, settings, variant, matchOverLabel = "MATCH IS OVER" }: VmixScoreboardProps) {
-  // --- Animated banner / break-point state (used by the flex variants) ---
-  const [indicatorState, setIndicatorState] = useState("hidden") // entering | visible | exiting | hidden
-  const [breakPointState, setBreakPointState] = useState("hidden")
-  const [prevImportantPoint, setPrevImportantPoint] = useState<{ type: string | null; team: string | null }>({
-    type: null,
-    team: null,
-  })
-  const [prevBreakPoint, setPrevBreakPoint] = useState<{ team: string | false | null; count: { current: number; total: number } }>({
-    team: null,
-    count: { current: 0, total: 0 },
-  })
-
-  // Important-point banner animation — drives slide in/out of the indicator.
-  useEffect(() => {
-    if (!match) return
-
-    const currentImportantPoint = getImportantPoint(match)
-    const currentType = currentImportantPoint.type
-    const prevType = prevImportantPoint.type
-
-    if (currentType === prevType) return
-
-    if (currentType && currentType !== "GAME" && (!prevType || prevType === "GAME")) {
-      setIndicatorState("entering")
-      const timer = setTimeout(() => setIndicatorState("visible"), 1000)
-      return () => clearTimeout(timer)
-    }
-
-    if ((!currentType || currentType === "GAME") && prevType && prevType !== "GAME") {
-      setIndicatorState("exiting")
-      const timer = setTimeout(() => setIndicatorState("hidden"), 1000)
-      return () => clearTimeout(timer)
-    }
-
-    setPrevImportantPoint(currentImportantPoint)
-  }, [match, prevImportantPoint.type])
-
-  // Break-point indicator animation — same slide in/out pattern.
-  useEffect(() => {
-    if (!match) return
-
-    const currentBreakPoint = isBreakPoint(match)
-    const prevBreakPointTeam = prevBreakPoint.team
-
-    if (currentBreakPoint === prevBreakPointTeam) return
-
-    if (currentBreakPoint && !prevBreakPointTeam) {
-      setBreakPointState("entering")
-      const timer = setTimeout(() => setBreakPointState("visible"), 1000)
-      return () => clearTimeout(timer)
-    }
-
-    if (!currentBreakPoint && prevBreakPointTeam) {
-      setBreakPointState("exiting")
-      const timer = setTimeout(() => setBreakPointState("hidden"), 1000)
-      return () => clearTimeout(timer)
-    }
-
-    setPrevBreakPoint({ team: currentBreakPoint, count: getBreakPointCount(match) })
-  }, [match, prevBreakPoint.team])
+  // --- Animated banners (flex variants): important point + break point ---
+  const banner = useSlidingBanner(match ? getImportantPoint(match).label : null)
+  const breakBanner = useSlidingBanner(match ? getBreakPointLabel(match) : null)
 
   if (!match) return null
 
@@ -245,9 +188,8 @@ export function VmixScoreboard({ match, settings, variant, matchOverLabel = "MAT
     : <FlexLayout
         match={match}
         settings={settings}
-        indicatorState={indicatorState}
-        breakPointState={breakPointState}
-        prevImportantPoint={prevImportantPoint}
+        banner={banner}
+        breakBanner={breakBanner}
       />
 }
 
@@ -273,15 +215,56 @@ function formatSetScoreFlex(score: string | number, sup: string | number | null)
   )
 }
 
+type BannerState = "hidden" | "entering" | "visible" | "exiting"
+interface SlidingBanner {
+  state: BannerState
+  /** Text to show — kept during the exit animation after the source clears. */
+  text: string | null
+}
+
+/**
+ * Slide-in / slide-out banner driven by a text value: appears (enter) when the
+ * text goes from empty to set, updates in place when it changes to another
+ * text (2 → 1 BREAK POINT), leaves (exit) with its last text when it clears.
+ */
+function useSlidingBanner(text: string | null): SlidingBanner {
+  const [state, setState] = useState<BannerState>("hidden")
+  const [shown, setShown] = useState<string | null>(null)
+  const prev = useRef<string | null>(null)
+
+  useEffect(() => {
+    const before = prev.current
+    prev.current = text
+    if (text === before) return
+    if (text) {
+      setShown(text)
+      if (before) {
+        setState("visible")
+        return
+      }
+      setState("entering")
+      const timer = setTimeout(() => setState("visible"), 1000)
+      return () => clearTimeout(timer)
+    }
+    setState("exiting")
+    const timer = setTimeout(() => {
+      setState("hidden")
+      setShown(null)
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [text])
+
+  return { state, text: shown }
+}
+
 interface FlexLayoutProps {
   match: any
   settings: ScoreboardSettings
-  indicatorState: string
-  breakPointState: string
-  prevImportantPoint: { type: string | null; team: string | null }
+  banner: SlidingBanner
+  breakBanner: SlidingBanner
 }
 
-function FlexLayout({ match, settings, indicatorState, breakPointState, prevImportantPoint }: FlexLayoutProps) {
+function FlexLayout({ match, settings, banner, breakBanner }: FlexLayoutProps) {
   const {
     theme, showPoints, showSets, showServer, showCountry, fontSize, showBreakPoint, showAvatar,
     playerNameFormat,
@@ -296,9 +279,6 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
   } = settings
 
   const isTransparent = theme === "transparent"
-  const importantPoint = getImportantPoint(match)
-  const breakPoint = isBreakPoint(match)
-  const breakPointCount = getBreakPointCount(match)
 
   // Column widths — fixed so the break-point bar can match the table width.
   const nameColumnWidth = 300
@@ -540,13 +520,9 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
             overflow: "hidden",
           }}
         >
-          {showBreakPoint && (breakPoint || breakPointState === "exiting") && (
+          {showBreakPoint && breakBanner.state !== "hidden" && breakBanner.text && (
             <div
-              className={
-                breakPointState === "entering" || breakPointState === "visible"
-                  ? "indicator-animation-enter"
-                  : "indicator-animation-exit"
-              }
+              className={breakBanner.state === "exiting" ? "indicator-animation-exit" : "indicator-animation-enter"}
               style={{
                 color: isTransparent ? accentColor : indicatorTextColor,
                 backgroundColor: isTransparent ? "transparent" : indicatorGradient ? undefined : indicatorBgColor,
@@ -554,7 +530,9 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: "120px",
+                minWidth: "120px",
+                padding: "0 8px",
+                whiteSpace: "nowrap",
                 height: "100%",
                 fontWeight: "bold",
                 fontSize: "0.8em",
@@ -567,7 +545,7 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
                 overflow: "hidden",
               }}
             >
-              {`BREAK POINT ${breakPointCount.current}/${breakPointCount.total}`}
+              {breakBanner.text}
             </div>
           )}
         </div>
@@ -606,13 +584,9 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
               overflow: "hidden",
             }}
           >
-            {((importantPoint.type && importantPoint.type !== "GAME") || indicatorState === "exiting") && (
+            {banner.state !== "hidden" && banner.text && (
               <div
-                className={
-                  indicatorState === "entering" || indicatorState === "visible"
-                    ? "indicator-animation-enter"
-                    : "indicator-animation-exit"
-                }
+                className={banner.state === "exiting" ? "indicator-animation-exit" : "indicator-animation-enter"}
                 style={{
                   color: isTransparent ? accentColor : indicatorTextColor,
                   backgroundColor: isTransparent ? "transparent" : indicatorGradient ? undefined : indicatorBgColor,
@@ -620,7 +594,9 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: "33%",
+                  minWidth: "33%",
+                  padding: "0 8px",
+                  whiteSpace: "nowrap",
                   height: "100%",
                   fontWeight: "bold",
                   fontSize: "0.8em",
@@ -632,9 +608,7 @@ function FlexLayout({ match, settings, indicatorState, breakPointState, prevImpo
                   zIndex: 1,
                 }}
               >
-                {prevImportantPoint.type !== "GAME" && prevImportantPoint.type
-                  ? prevImportantPoint.type
-                  : importantPoint.type}
+                {banner.text}
               </div>
             )}
           </div>
@@ -683,8 +657,7 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
 
   const isTransparent = theme === "transparent"
   const importantEvent = getImportantEventType(match, matchOverLabel)
-  const breakPoint = isBreakPoint(match)
-  const breakPointCount = getBreakPointCount(match)
+  const breakPointLabel = getBreakPointLabel(match)
 
   const renderSetCell = (set: any, team: "teamA" | "teamB") => {
     const cell = getSetCellDisplay(set, team)
@@ -1085,8 +1058,8 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
       `}</style>
 
       <div className="scoreboard">
-        {showBreakPoint && breakPoint && (
-          <div className="break-point-badge">{`BREAK POINT ${breakPointCount.current}/${breakPointCount.total}`}</div>
+        {showBreakPoint && breakPointLabel && (
+          <div className="break-point-badge">{breakPointLabel}</div>
         )}
         {renderTeamRow("teamA")}
         {renderTeamRow("teamB")}

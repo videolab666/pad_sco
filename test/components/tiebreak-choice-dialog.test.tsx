@@ -26,7 +26,7 @@ function makeMatch(withPending: boolean) {
       teamA: 0,
       teamB: 0,
       sets: [],
-      currentSet: { teamA: 6, teamB: 6, games: [], currentGame: { teamA: 6, teamB: 5 }, isTiebreak: true },
+      currentSet: { teamA: 6, teamB: 6, games: [], currentGame: { teamA: 6, teamB: 6 }, isTiebreak: true },
     },
   })
   if (withPending) {
@@ -54,6 +54,8 @@ describe("TiebreakChoiceDialog", () => {
     expect(updateMatch).toHaveBeenCalledTimes(1)
     const next = updateMatch.mock.calls[0][0]
     expect(next.pendingTiebreakChoice).toBeUndefined()
-    expect(next.settings.tiebreakLength).toBe(9)
+    // "2 more points" from 6-6 → first to 8, for this tiebreak only.
+    expect(next.score.currentSet.tiebreakPlus).toBe(1)
+    expect(next.settings.tiebreakLength).toBe(7)
   })
 })

@@ -167,7 +167,8 @@ describe("scoring-indicators: isBreakPoint / getBreakPointCount", () => {
     m.currentServer = { team: "teamB", playerIndex: 0 } // teamB serves
     m.score.currentSet.currentGame = { teamA: 40, teamB: 0 } // teamA at game point
     expect(isBreakPoint(m)).toBe("teamA")
-    expect(getBreakPointCount(m)).toEqual({ current: 1, total: 1 })
+    // 40-0 for the receivers = three break points in hand.
+    expect(getBreakPointCount(m)).toBe(3)
   })
 
   it("is not a break point when the serving team holds game point", () => {
@@ -175,7 +176,7 @@ describe("scoring-indicators: isBreakPoint / getBreakPointCount", () => {
     m.currentServer = { team: "teamA", playerIndex: 0 } // teamA serves
     m.score.currentSet.currentGame = { teamA: 40, teamB: 0 } // teamA at game point
     expect(isBreakPoint(m)).toBe(false)
-    expect(getBreakPointCount(m)).toEqual({ current: 0, total: 0 })
+    expect(getBreakPointCount(m)).toBe(0)
   })
 
   it("is false when there is no game point at all", () => {

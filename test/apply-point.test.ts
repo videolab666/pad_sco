@@ -139,17 +139,17 @@ describe("applyPointWithExtras — tiebreak target choice", () => {
     expect(m.pendingTiebreakChoice).toBeUndefined()
   })
 
-  it("receiver-select format stages a pending choice when one team is one point from the target", () => {
+  it("receiver-select format stages a pending choice at a level score one point short of the target", () => {
     let m = baseMatch({
       settings: { tiebreakFormat: "receiver-select-1-or-2", tiebreakLength: 7 },
       currentSet: {
         teamA: 6,
         teamB: 6,
-        currentGame: { teamA: 5, teamB: 4 },
+        currentGame: { teamA: 5, teamB: 6 },
         isTiebreak: true,
       },
     })
-    m = applyPointWithExtras(m, "teamA") // teamA goes 6 → at target − 1
+    m = applyPointWithExtras(m, "teamA") // 6-6 in a tiebreak to 7
     expect(m.pendingTiebreakChoice).toBeDefined()
     expect(m.pendingTiebreakChoice.options).toEqual([1, 2])
     // Receiver is the non-serving team.

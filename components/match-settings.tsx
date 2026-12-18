@@ -28,10 +28,15 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useLanguage } from "@/contexts/language-context"
 import {
+  FINAL_SET_FINISH_LABEL_KEYS,
   getDefaultFinalSetFinishForSelection,
   getDefaultFinalSetTiebreakForSelection,
   getDefaultGoldenPointForScoringSystem,
+  getFast4Defaults,
+  getFinalSetFinishOptions,
+  normalizeFinalSetFinish,
 } from "@/lib/match-format-rules"
+import { uiCopy } from "@/lib/ui-copy"
 import { commitSetWin, normalizeMatchState, recomputeMatchCompletion, restartCurrentSet } from "@/lib/scoring-logic"
 import { applyScoreEditRows, buildScoreEditRows, reopenSetAt, unlockMatchForPlay } from "@/lib/match-adjust"
 import { classifyRuleChange } from "@/lib/match-rule-change"
@@ -116,7 +121,8 @@ function SectionApplyBar({
 }
 
 export function MatchSettings({ match, updateMatch, type, settings, onChange, showIntegrations = true }: MatchSettingsProps) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const copy = uiCopy(language)
 
   // ─── Rules draft (local form state mirrors match.settings; commit on Apply) ─
   const [setsCount, setSetsCount] = useState<string>(
@@ -126,6 +132,16 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
   const [tiebreakFormat, setTiebreakFormat] = useState(match?.settings?.tiebreakFormat || "two-clear")
   const [tiebreakLength, setTiebreakLength] = useState(match?.settings?.tiebreakLength?.toString() || "7")
   const [tiebreakAt, setTiebreakAt] = useState(match?.settings?.tiebreakAt)
+  // Undefined = never chosen (engine default: by the rules) — kept undefined so
+  // opening the form does not mark the rules as edited.
+  const [serveAfterTiebreak, setServeAfterTiebreak] = useState<string | undefined>(match?.settings?.serveAfterTiebreak)
+  const applyFast4Defaults = () => {
+    const f = getFast4Defaults()
+    setGamesPerSet(f.gamesPerSet)
+    setTiebreakAt(f.tiebreakAt)
+    setTiebreakLength(f.tiebreakLength)
+    setTiebreakFormat(f.tiebreakFormat)
+  }
   const [finalSetTiebreak, setFinalSetTiebreak] = useState(match?.settings?.finalSetTiebreak)
   const [finalSetFinish, setFinalSetFinish] = useState(match?.settings?.finalSetFinish || "standard-7")
   const [finalSetTiebreakLength, setFinalSetTiebreakLength] = useState(match?.settings?.finalSetTiebreakLength || "10")
@@ -191,6 +207,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
     setTiebreakFormat(s.tiebreakFormat || "two-clear")
     setTiebreakLength(s.tiebreakLength?.toString() || "7")
     setTiebreakAt(s.tiebreakAt)
+    setServeAfterTiebreak(s.serveAfterTiebreak)
     setFinalSetTiebreak(s.finalSetTiebreak)
     setFinalSetFinish(s.finalSetFinish || "standard-7")
     setFinalSetTiebreakLength(s.finalSetTiebreakLength || "10")
@@ -227,6 +244,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
     match?.settings?.gamesPerSetOverrides,
     match?.settings?.goldenGame,
     match?.settings?.windbreak,
+    match?.settings?.serveAfterTiebreak,
   ])
 
   // Re-sync court draft when match.courtNumber changes externally / after Apply.
@@ -276,6 +294,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
     )
     base.goldenGame = goldenGame
     base.windbreak = windbreak
+    if (serveAfterTiebreak !== undefined) base.serveAfterTiebreak = serveAfterTiebreak
     return base
   }
 
@@ -305,6 +324,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
     gamesPerSetOverrides,
     goldenGame,
     windbreak,
+    serveAfterTiebreak,
   ])
 
   const isCourtDirty = (match?.courtNumber ?? null) !== courtDraft
@@ -1386,7 +1406,9 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                 <div className="space-y-2">
                   <Label>{t("newMatch.finalSetFinishLabel")}</Label>
                   <Select
-                    value={finalSetFinish}
+                    // An older match may store a value that no longer fits its set
+                    // count; show the equivalent choice without marking it as edited.
+                    value={normalizeFinalSetFinish(setsCount, finalSetFinish, finalSetTiebreakLength)}
                     onValueChange={(value) => {
                       setFinalSetFinish(value)
                       if (value.endsWith("-7")) setFinalSetTiebreakLength("7")
@@ -1398,13 +1420,10 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard-7">{t("newMatch.finalSetGamesTiebreak7")}</SelectItem>
-                      <SelectItem value="standard-10">{t("newMatch.finalSetGamesTiebreak10")}</SelectItem>
-                      <SelectItem value="match-tiebreak-7">{t("newMatch.finalSetMatchTiebreak7")}</SelectItem>
-                      <SelectItem value="match-tiebreak-10">{t("newMatch.finalSetMatchTiebreak10")}</SelectItem>
-                      <SelectItem value="games-to-12-7">{t("newMatch.finalSetGamesTo12Tiebreak7")}</SelectItem>
-                      <SelectItem value="games-to-12-10">{t("newMatch.finalSetGamesTo12Tiebreak10")}</SelectItem>
-                      <SelectItem value="no-tiebreak">{t("newMatch.finalSetNoTiebreak")}</SelectItem>
+                      {/* Only the choices that fit the set count: even → match tiebreak, odd → deciding set. */}
+                      {getFinalSetFinishOptions(setsCount).map((value) => (
+                        <SelectItem key={value} value={value}>{t(FINAL_SET_FINISH_LABEL_KEYS[value])}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
 
@@ -1439,7 +1458,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                 onValueChange={(value) => {
                   setScoringSystem(value)
                   setGoldenPointFormat(getDefaultGoldenPointForScoringSystem(value))
-                  if (value === "fast4") setGamesPerSet("4")
+                  if (value === "fast4") applyFast4Defaults()
                 }}
                 disabled={match.isCompleted}
               >
@@ -1485,7 +1504,10 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                 value={gamesPerSet}
                 onValueChange={(value) => {
                   setGamesPerSet(value)
-                  if (value === "4") setScoringSystem("fast4")
+                  if (value === "4") {
+                    setScoringSystem("fast4")
+                    applyFast4Defaults()
+                  }
                 }}
                 disabled={match.isCompleted || setsCount === "super"}
               >
@@ -1606,7 +1628,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {Number.parseInt(tiebreakLength) > 1 ? t("newMatch.tiebreakWith2Clear") : ""}
+                      {tiebreakFormat === "two-clear" && Number.parseInt(tiebreakLength) > 1 ? t("newMatch.tiebreakWith2Clear") : ""}
                     </p>
                   </div>
 
@@ -1621,6 +1643,7 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                         <SelectValue placeholder={t("match.selectTiebreakScore")} />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="3-3">3:3</SelectItem>
                         <SelectItem value="4-4">4:4</SelectItem>
                         <SelectItem value="5-5">5:5</SelectItem>
                         <SelectItem value="6-6">6:6</SelectItem>
@@ -1630,6 +1653,23 @@ export function MatchSettings({ match, updateMatch, type, settings, onChange, sh
                         <SelectItem value="10-10">10:10</SelectItem>
                         <SelectItem value="11-11">11:11</SelectItem>
                         <SelectItem value="12-12">12:12</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="mt-4">
+                    <Label>{copy.serveAfterTiebreak}</Label>
+                    <Select
+                      value={serveAfterTiebreak ?? "receiver-first"}
+                      onValueChange={(value) => setServeAfterTiebreak(value)}
+                      disabled={match.isCompleted}
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="receiver-first">{copy.serveAfterTiebreakRules}</SelectItem>
+                        <SelectItem value="continue">{copy.serveAfterTiebreakContinue}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

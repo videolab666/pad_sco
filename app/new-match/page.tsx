@@ -23,7 +23,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { logEvent } from "@/lib/error-logger"
 import { useLanguage } from "@/contexts/language-context"
 import { ImportFromFeedDialog } from "@/components/feed-import/import-from-feed-dialog"
-import { getDefaultFinalSetFinishForSelection, getDefaultFinalSetTiebreakForSelection } from "@/lib/match-format-rules"
+import { getFast4Defaults } from "@/lib/match-format-rules"
+import { uiCopy } from "@/lib/ui-copy"
+import { FINAL_SET_FINISH_LABEL_KEYS, getDefaultFinalSetFinishForSelection, getDefaultFinalSetTiebreakForSelection, getFinalSetFinishOptions, normalizeFinalSetFinish } from "@/lib/match-format-rules"
 import { getDefaultGoldenPointForScoringSystem } from "@/lib/match-format-rules"
 import type { PickedMatch } from "@/components/feed-import/step-select-match"
 import type { ImportedPlayer } from "@/lib/dy/dy-import"
@@ -123,7 +125,8 @@ const customStyles = `
 `
 
 function NewMatchPageContent() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const copy = uiCopy(language)
   const router = useRouter()
   const searchParams = useSearchParams()
   const defaultType = "padel"
@@ -140,6 +143,15 @@ function NewMatchPageContent() {
   const [tiebreakFormat, setTiebreakFormat] = useState("two-clear")
   const [tiebreakLength, setTiebreakLength] = useState("7")
   const [tiebreakAt, setTiebreakAt] = useState("6-6")
+  const [serveAfterTiebreak, setServeAfterTiebreak] = useState<"receiver-first" | "continue">("receiver-first")
+  // Official Fast4 tiebreak (3-3, to 5, deciding point at 4-4).
+  const applyFast4Defaults = () => {
+    const f = getFast4Defaults()
+    setGamesPerSet(f.gamesPerSet)
+    setTiebreakAt(f.tiebreakAt)
+    setTiebreakLength(f.tiebreakLength)
+    setTiebreakFormat(f.tiebreakFormat)
+  }
   const [finalSetTiebreak, setFinalSetTiebreak] = useState(false)
   const [finalSetFinish, setFinalSetFinish] = useState("standard-7")
   const [finalSetTiebreakLength, setFinalSetTiebreakLength] = useState("10")
@@ -439,6 +451,7 @@ function NewMatchPageContent() {
       goldenPointFormat,
       goldenGame,
       windbreak,
+      serveAfterTiebreak,
       isSuperSet: sets === "super",
       superSetTarget: 8,
       superSetTiebreakAt: 8,
@@ -704,7 +717,7 @@ function NewMatchPageContent() {
                 <div className="space-y-2">
                   <Label>{t("newMatch.finalSetFinishLabel")}</Label>
                   <Select
-                    value={finalSetFinish}
+                    value={normalizeFinalSetFinish(sets, finalSetFinish, finalSetTiebreakLength)}
                     onValueChange={(value) => {
                       setFinalSetFinish(value)
                       if (value.endsWith("-7")) setFinalSetTiebreakLength("7")
@@ -715,13 +728,10 @@ function NewMatchPageContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard-7">{t("newMatch.finalSetGamesTiebreak7")}</SelectItem>
-                      <SelectItem value="standard-10">{t("newMatch.finalSetGamesTiebreak10")}</SelectItem>
-                      <SelectItem value="match-tiebreak-7">{t("newMatch.finalSetMatchTiebreak7")}</SelectItem>
-                      <SelectItem value="match-tiebreak-10">{t("newMatch.finalSetMatchTiebreak10")}</SelectItem>
-                      <SelectItem value="games-to-12-7">{t("newMatch.finalSetGamesTo12Tiebreak7")}</SelectItem>
-                      <SelectItem value="games-to-12-10">{t("newMatch.finalSetGamesTo12Tiebreak10")}</SelectItem>
-                      <SelectItem value="no-tiebreak">{t("newMatch.finalSetNoTiebreak")}</SelectItem>
+                      {/* Only the choices that fit the set count: even → match tiebreak, odd → deciding set. */}
+                      {getFinalSetFinishOptions(sets).map((value) => (
+                        <SelectItem key={value} value={value}>{t(FINAL_SET_FINISH_LABEL_KEYS[value])}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
 
@@ -754,7 +764,7 @@ function NewMatchPageContent() {
               <Select value={scoringSystem} onValueChange={(v) => {
                 setScoringSystem(v)
                 setGoldenPointFormat(getDefaultGoldenPointForScoringSystem(v))
-                if (v === "fast4") setGamesPerSet("4")
+                if (v === "fast4") applyFast4Defaults()
               }}>
                 <SelectTrigger className="w-full mt-2">
                   <SelectValue placeholder={t("newMatch.selectScoringSystem")} />
@@ -796,6 +806,7 @@ function NewMatchPageContent() {
                   setGamesPerSet(v)
                   if (v === "4") {
                     setScoringSystem("fast4")
+                    applyFast4Defaults()
                   }
                 }}
               >
@@ -913,7 +924,7 @@ function NewMatchPageContent() {
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {Number.parseInt(tiebreakLength) > 1 ? t("newMatch.tiebreakWith2Clear") : ""}
+                      {tiebreakFormat === "two-clear" && Number.parseInt(tiebreakLength) > 1 ? t("newMatch.tiebreakWith2Clear") : ""}
                     </p>
                   </div>
 
@@ -924,6 +935,7 @@ function NewMatchPageContent() {
                         <SelectValue placeholder={t("newMatch.selectTiebreakScore")} />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="3-3">3:3</SelectItem>
                         <SelectItem value="4-4">4:4</SelectItem>
                         <SelectItem value="5-5">5:5</SelectItem>
                         <SelectItem value="6-6">6:6</SelectItem>
@@ -933,6 +945,19 @@ function NewMatchPageContent() {
                         <SelectItem value="10-10">10:10</SelectItem>
                         <SelectItem value="11-11">11:11</SelectItem>
                         <SelectItem value="12-12">12:12</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="mt-4">
+                    <Label>{copy.serveAfterTiebreak}</Label>
+                    <Select value={serveAfterTiebreak} onValueChange={(v) => setServeAfterTiebreak(v as "receiver-first" | "continue")}>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="receiver-first">{copy.serveAfterTiebreakRules}</SelectItem>
+                        <SelectItem value="continue">{copy.serveAfterTiebreakContinue}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

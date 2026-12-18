@@ -7,7 +7,7 @@
 // so the projections can never drift out of sync.
 
 import { getTennisPointName } from "./tennis-utils"
-import { getImportantPoint, isGamePoint, isSetPoint, isMatchPoint } from "./scoring-logic"
+import { getBreakPointCount, getBreakPointLabel, getImportantPoint, isBreakPoint, isGamePoint, isSetPoint, isMatchPoint } from "./scoring-logic"
 import { getSetsToWin as getConfiguredSetsToWin } from "./match-format-rules"
 import {
   formatDurationMs,
@@ -76,6 +76,25 @@ export function getGameScoreDisplay(match: any, team: TeamKey): string | number 
   return currentSet.isTiebreak ? value : getTennisPointName(value)
 }
 
+/**
+ * Reminder for the referee: a new set has just started after a set decided by
+ * a tiebreak and no point has been played yet — check who serves. Returns the
+ * serve rule in force, or null. Derived from the match state, so every device
+ * shows it and it disappears with the first point.
+ */
+export function getServeReminderAfterTiebreak(match: any): "receiver-first" | "continue" | null {
+  if (!match || match.isCompleted) return null
+  const sets = match.score?.sets ?? []
+  const last = sets[sets.length - 1]
+  const cs = match.score?.currentSet
+  if (!last?.tiebreak || !cs || cs.isTiebreak) return null
+  const untouched =
+    (cs.teamA ?? 0) === 0 && (cs.teamB ?? 0) === 0 &&
+    String(cs.currentGame?.teamA ?? 0) === "0" && String(cs.currentGame?.teamB ?? 0) === "0"
+  if (!untouched) return null
+  return match.settings?.serveAfterTiebreak === "continue" ? "continue" : "receiver-first"
+}
+
 /** Player names of a team joined for display ("Имя1 / Имя2"). */
 export function getTeamDisplayName(match: any, team: TeamKey): string {
   const players = match?.[team]?.players
@@ -104,7 +123,8 @@ export function isPlayerServing(match: any, team: TeamKey, playerIndex: number):
 export function getImportantEventType(match: any, matchOverLabel: string): string | null {
   if (!match?.score) return null
   if (match.isCompleted) return matchOverLabel
-  return getImportantPoint(match).type
+  // Ready-to-show text: "2 SET POINTS", "GOLDEN POINT", "STAR POINT", …
+  return getImportantPoint(match).label
 }
 
 /**
@@ -328,8 +348,18 @@ export function buildCourtVmixPayload(
     winner_name1: winnerName1,
     winner_name2: winnerName2,
 
+    // important_point_type keeps its base values (MATCH POINT / SET POINT /
+    // GAME POINT / TIEBREAK POINT / TIEBREAK) for existing vMix bindings; the
+    // label adds the count and golden / star point.
     important_point_type: importantPoint.type || "",
+    important_point_label: importantPoint.label || "",
+    important_point_count: importantPoint.count,
     important_point_team: importantPoint.team || "",
+    deciding_point: importantPoint.deciding === "star" ? "STAR POINT" : importantPoint.deciding === "golden" ? "GOLDEN POINT" : "",
+    is_golden_point: importantPoint.deciding ? "True" : "False",
+    is_break_point: isBreakPoint(match) ? "True" : "False",
+    break_point_count: getBreakPointCount(match),
+    break_point_label: getBreakPointLabel(match) || "",
     is_important_p: importantPoint.team ? "True" : "False",
     is_match_point: isMatchPoint(match) ? "True" : "False",
     is_set_point: isSetPoint(match) ? "True" : "False",

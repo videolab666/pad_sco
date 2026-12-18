@@ -443,11 +443,20 @@ assert.equal(asMtb.score.currentSet.isSuperTiebreak, true)
 assert.equal(asMtb.score.currentSet.teamA, 0, "game scores are dropped on conversion")
 assert.equal(asMtb.score.sets.length, 2, "completed sets preserved on conversion")
 
-// restartCurrentSet auto-detects the format of the deciding set.
+// restartCurrentSet auto-detects the format of the deciding set. With
+// "2 + match tiebreak" the second set is a normal set; only the set after two
+// sets (at 1-1) is the match tiebreak.
 let autoMtb = createMatch() // sets: 2, finalSetFinish: match-tiebreak-10
 autoMtb.score.sets = [{ teamA: 6, teamB: 4, winner: "teamA" }]
 const auto1 = restartCurrentSet(autoMtb)
-assert.equal(auto1.score.currentSet.isTiebreak, true, "deciding set of a match-tiebreak format restarts as a tiebreak")
+assert.equal(auto1.score.currentSet.isTiebreak, false, "the second set of 2 + match tiebreak restarts as a normal set")
+autoMtb.score.sets = [
+  { teamA: 6, teamB: 4, winner: "teamA" },
+  { teamA: 3, teamB: 6, winner: "teamB" },
+]
+const auto1b = restartCurrentSet(autoMtb)
+assert.equal(auto1b.score.currentSet.isTiebreak, true, "the match tiebreak of 2 + match tiebreak restarts as a tiebreak")
+assert.equal(auto1b.score.currentSet.isSuperTiebreak, true)
 
 let autoNormal = createMatch({ sets: 3, finalSetFinish: "standard-7" })
 autoNormal.score.sets = [{ teamA: 6, teamB: 4, winner: "teamA" }]

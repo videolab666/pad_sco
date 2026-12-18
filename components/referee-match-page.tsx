@@ -29,6 +29,7 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
     return () => window.removeEventListener("courtSidesSwapped", onSideChange)
   }, [language])
   useEffect(() => { if (notice) setAlert(notice) }, [notice])
+
   useEffect(() => {
     if (!alert) return
     const timer = setTimeout(() => setAlert(""), 3500)
@@ -52,6 +53,7 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
   return (
     <section className="referee-page">
       {alert && <div className="referee-alert rounded-xl border bg-white p-4 text-sm" role="status">{alert}</div>}
+
       <header className="referee-header">
         <h1>{copy.refereeDesk}</h1>
         <div className="referee-header-meta">{match.courtNumber != null && <span>{copy.courts} · {match.courtNumber}</span>}<Link href="/referee" aria-label={copy.allMatches} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border bg-white"><ArrowLeft size={18} aria-hidden="true" /></Link></div>

@@ -283,14 +283,15 @@ describe("verifyJournal integrity gate", () => {
 })
 
 describe("journaling of format-affecting mutations", () => {
-  it("stays verifiable after a tiebreak choice changes tiebreakLength", async () => {
+  it("stays verifiable after a receiver tiebreak choice", async () => {
     const { applyTiebreakChoice, stageTiebreakChoice } = await import("../lib/tiebreak-format")
     let m = freshMatch()
     m.settings = { ...m.settings, tiebreakFormat: "choose" }
     // Reach 40-40-like conditions are not needed — stage/apply directly.
     m = stageTiebreakChoice(m, "teamB")
     m = applyTiebreakChoice(m, 2)
-    expect(m.settings.tiebreakLength).toBeGreaterThan(0)
+    // The choice lives on the current set (this tiebreak only), not in settings.
+    expect(m.score.currentSet.tiebreakPlus).toBe(1)
     expect(verifyJournal(m).ok).toBe(true)
   })
 

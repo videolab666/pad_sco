@@ -64,6 +64,7 @@ const RULE_KEYS = [
   "goldenGame",
   "windbreak",
   "isSuperSet",
+  "serveAfterTiebreak",
 ] as const
 
 // ─── Live-state probes ─────────────────────────────────────────────────────────
@@ -172,6 +173,10 @@ function classifyKey(key: string, oldS: RuleSettings, newS: RuleSettings, score:
     case "tiebreakLength":
     case "tiebreakFormat":
       return isCurrentSetNearTiebreak(newS, currentSet) ? "current-set" : "safe"
+
+    // Only decides who serves after a tiebreak — never rewrites the score.
+    case "serveAfterTiebreak":
+      return currentSet?.isTiebreak ? "current-set" : "safe"
 
     case "finalSetTiebreak":
     case "finalSetFinish":

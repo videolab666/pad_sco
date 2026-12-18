@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -23,6 +23,8 @@ interface Props {
   match: any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   updateMatch: any
+  /** "dialog" (default): button + modal. "inline": an always-rendered <details> spoiler. */
+  variant?: "dialog" | "inline"
 }
 
 const GAME_OPTIONS: { value: 0 | 1 | 2 | 3 | "Ad"; label: string }[] = [
@@ -33,7 +35,7 @@ const GAME_OPTIONS: { value: 0 | 1 | 2 | 3 | "Ad"; label: string }[] = [
   { value: "Ad", label: "Ad" },
 ]
 
-export function AdjustScoreDialog({ match, updateMatch }: Props) {
+export function AdjustScoreDialog({ match, updateMatch, variant = "dialog" }: Props) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
 
@@ -48,13 +50,34 @@ export function AdjustScoreDialog({ match, updateMatch }: Props) {
   // integrity is fully verified at click time by verifyJournal).
   const canUndo = verifyJournal(match).canUndo
 
+  const detailsRef = useRef<HTMLDetailsElement>(null)
+  const inline = variant === "inline"
+
+  const resetFromMatch = () => {
+    setGameA(toPointIndex(cg.teamA))
+    setGameB(toPointIndex(cg.teamB))
+    setSetA(cs?.teamA ?? 0)
+    setSetB(cs?.teamB ?? 0)
+  }
+
+  // Inline form stays mounted: follow the live score so "Apply" never writes
+  // values picked against an outdated score.
+  useEffect(() => {
+    if (inline) resetFromMatch()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inline, cg.teamA, cg.teamB, cs?.teamA, cs?.teamB])
+
   const onOpenChange = (next: boolean) => {
     setOpen(next)
-    if (next) {
-      setGameA(toPointIndex(cg.teamA))
-      setGameB(toPointIndex(cg.teamB))
-      setSetA(cs?.teamA ?? 0)
-      setSetB(cs?.teamB ?? 0)
+    if (next) resetFromMatch()
+  }
+
+  const close = () => {
+    if (inline) {
+      resetFromMatch()
+      if (detailsRef.current) detailsRef.current.open = false
+    } else {
+      setOpen(false)
     }
   }
 
@@ -75,7 +98,7 @@ export function AdjustScoreDialog({ match, updateMatch }: Props) {
       ],
       next,
     )
-    setOpen(false)
+    close()
   }
 
   const setServer = (team: TeamKey) => {
@@ -89,23 +112,12 @@ export function AdjustScoreDialog({ match, updateMatch }: Props) {
     if (!undone || undone === match) return
     undone.revision = typeof match?.revision === "number" ? match.revision : 0
     sendCommands([{ command, args: {} }], undone)
-    setOpen(false)
+    close()
   }
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={match?.isCompleted}>
-          <Pencil className="h-4 w-4 mr-1" />
-          {t("extras.adjust")}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("extras.adjustTitle")}</DialogTitle>
-          <DialogDescription>{t("extras.adjustDescription")}</DialogDescription>
-        </DialogHeader>
+  const locked = !!match?.isCompleted
 
+  const body = (
         <div className="space-y-3">
           <div>
             <Label className="text-xs">{t("extras.adjustGamePoints")}</Label>
@@ -124,8 +136,8 @@ export function AdjustScoreDialog({ match, updateMatch }: Props) {
           <div>
             <Label className="text-xs">{t("extras.adjustServingTeam")}</Label>
             <div className="grid grid-cols-2 gap-2 mt-1">
-              <Button variant={match?.currentServer?.team === "teamA" ? "default" : "outline"} onClick={() => setServer("teamA")}>{t("extras.teamA")}</Button>
-              <Button variant={match?.currentServer?.team === "teamB" ? "default" : "outline"} onClick={() => setServer("teamB")}>{t("extras.teamB")}</Button>
+              <Button variant={match?.currentServer?.team === "teamA" ? "default" : "outline"} disabled={locked} onClick={() => setServer("teamA")}>{t("extras.teamA")}</Button>
+              <Button variant={match?.currentServer?.team === "teamB" ? "default" : "outline"} disabled={locked} onClick={() => setServer("teamB")}>{t("extras.teamB")}</Button>
             </div>
           </div>
 
@@ -163,7 +175,36 @@ export function AdjustScoreDialog({ match, updateMatch }: Props) {
             </p>
           </div>
         </div>
+  )
 
+  if (inline) return (
+    <details ref={detailsRef} className="referee-section">
+      <summary>{t("extras.adjustTitle")}</summary>
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">{t("extras.adjustDescription")}</p>
+        {body}
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={close}>{t("extras.cancel")}</Button>
+          <Button onClick={apply} disabled={locked}>{t("extras.apply")}</Button>
+        </div>
+      </div>
+    </details>
+  )
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" disabled={locked}>
+          <Pencil className="h-4 w-4 mr-1" />
+          {t("extras.adjust")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("extras.adjustTitle")}</DialogTitle>
+          <DialogDescription>{t("extras.adjustDescription")}</DialogDescription>
+        </DialogHeader>
+        {body}
         <DialogFooter>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("extras.cancel")}</Button>
           <Button onClick={apply}>{t("extras.apply")}</Button>

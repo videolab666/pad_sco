@@ -130,13 +130,13 @@ export function ScoreControls({ match, updateMatch, presentation = "default", ch
         <summary>{copy.duringMatch}</summary>
         <div>
           <div className="referee-action-buttons">
-            <AdjustScoreDialog match={match} updateMatch={updateMatch} />
             <OfficialCallDialog match={match} updateMatch={updateMatch} />
             <RallyStatsDialog match={match} updateMatch={updateMatch} />
           </div>
           <div className="mt-3 space-y-2"><PowerPlayControls match={match} updateMatch={updateMatch} /><MatchTimerPanel match={match} updateMatch={updateMatch} /></div>
         </div>
       </details>
+      <AdjustScoreDialog match={match} updateMatch={updateMatch} variant="inline" />
       <details className="referee-section">
         <summary>{copy.matchSetup}</summary>
         <div>

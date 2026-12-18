@@ -73,4 +73,18 @@ describe("AdjustScoreDialog", () => {
     const next = updateMatch.mock.calls[0][0]
     expect(next.currentServer.team).toBe("teamB")
   })
+
+  it("inline variant renders as a spoiler and applies without opening a dialog", () => {
+    const updateMatch = vi.fn()
+    const { container } = render(<AdjustScoreDialog match={makeMatch()} updateMatch={updateMatch} variant="inline" />)
+    expect(container.querySelector("details > summary")?.textContent).toBe("extras.adjustTitle")
+    expect(screen.queryByRole("button", { name: /^extras\.adjust$/ })).toBeNull()
+
+    const plus = screen.getAllByRole("button", { name: "+", hidden: true })
+    fireEvent.click(plus[0])
+    fireEvent.click(screen.getByRole("button", { name: /extras\.apply/, hidden: true }))
+
+    expect(updateMatch).toHaveBeenCalledTimes(1)
+    expect(updateMatch.mock.calls[0][0].score.currentSet.teamA).toBe(1)
+  })
 })

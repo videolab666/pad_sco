@@ -77,7 +77,15 @@ describe("VmixScoreboard", () => {
     render(
       <VmixScoreboard match={makeMatch()} settings={SETTINGS} variant="fullscreen" matchOverLabel="ОВЕР" />,
     )
-    expect(screen.getByText("Иванов")).toBeDefined()
+    // TV/fullscreen: names default to uppercase (nameCase "as-is").
+    expect(screen.getByText("ИВАНОВ")).toBeDefined()
     expect(screen.getByText("30")).toBeDefined()
+  })
+
+  it("keeps an explicitly chosen name case on the fullscreen variant", () => {
+    render(
+      <VmixScoreboard match={makeMatch()} settings={{ ...SETTINGS, nameCase: "lower" }} variant="fullscreen" matchOverLabel="ОВЕР" />,
+    )
+    expect(screen.getByText("smith")).toBeDefined()
   })
 })

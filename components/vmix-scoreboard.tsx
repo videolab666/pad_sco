@@ -13,7 +13,7 @@
 // `settings.showBreakPoint`. The component never loads data or subscribes —
 // the page owns the match; this is props-only.
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef, useCallback } from "react"
 import { Trophy } from "lucide-react"
 import { getImportantPoint, isBreakPoint, getBreakPointCount } from "@/lib/scoring-logic"
 import { getImportantEventType, getGameScoreDisplay, getSetCellDisplay, isPlayerServing } from "@/lib/match-view"
@@ -21,6 +21,7 @@ import { formatCountry, isSameCountryAllPlayers } from "@/lib/country-display"
 import { isSameAvatarAllPlayers } from "@/lib/avatar-display"
 import { formatPlayerName, splitNameParts, applyNameCase } from "@/lib/player-name-format"
 import type { ScoreboardSettings } from "@/lib/scoreboard-settings"
+import { FitText } from "@/components/fit-text"
 
 export type VmixVariant = "court" | "overlay" | "fullscreen"
 
@@ -691,6 +692,37 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
   }
 
   const setCount = (match.score.sets?.length || 0) + (match.score.currentSet && !match.isCompleted ? 1 : 0)
+  const isDoubles = match.format === "doubles"
+
+  // Column widths (fr) — shared by the grid template and the number sizes, so
+  // digits are as large as their column allows (vw) without overflowing it.
+  const FR = { names: 4.6, avatar: 0.7, country: 1, server: 0.5, set: 0.8, points: 1.4 }
+  const totalFr =
+    (showNames ? FR.names : 0) + (showAvatar ? FR.avatar : 0) + (showCountry ? FR.country : 0) +
+    (showServer ? FR.server : 0) + (showSets ? FR.set * setCount : 0) + (showPoints ? FR.points : 0)
+  const colVw = (fr: number) => (totalFr > 0 ? (fr / totalFr) * 100 : 0)
+  // Bold digits: "40" ≈ 1.15em wide, a single set digit ≈ 0.6em (+ tiebreak superscript).
+  const pointsFont = `min(30vh, ${(colVw(FR.points) * 0.7).toFixed(2)}vw)`
+  const setFont = `min(22vh, ${(colVw(FR.set) * 1.05).toFixed(2)}vw)`
+  // Names: uppercase reads better on a TV, unless a case was chosen explicitly.
+  const nameCase = settings.nameCase === "as-is" ? "upper" : settings.nameCase
+  const nameText = (player: any) => applyNameCase(formatPlayerName(player?.name, playerNameFormat), nameCase)
+  // One font size for every name on the board: the size the longest name fits at.
+  const nameFits = useRef(new Map<string, number>())
+  const [nameCapPx, setNameCapPx] = useState<number | undefined>(undefined)
+  // A new match (or a singles/doubles switch) must not inherit old names' sizes.
+  const playersKey = `${match.id}|${match.teamA.players.length}|${match.teamB.players.length}`
+  // Cleared during render, before the name cells' layout effects re-report.
+  const fitsKey = useRef(playersKey)
+  if (fitsKey.current !== playersKey) {
+    fitsKey.current = playersKey
+    nameFits.current.clear()
+  }
+  const reportNameFit = useCallback((key: string, px: number) => {
+    nameFits.current.set(key, px)
+    const min = Math.min(...nameFits.current.values())
+    setNameCapPx((prev) => (prev !== undefined && Math.abs(prev - min) < 0.5 ? prev : min))
+  }, [])
 
   const renderTeamRow = (team: "teamA" | "teamB") => (
     <div className="team-row">
@@ -708,8 +740,15 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
         >
           {match[team].players.map((player: any, idx: number) => (
             <div key={idx} className="player-name-container">
-              <div className="player-name pl-6" title={player.name}>
-                <PlayerNameBlock player={player} settings={settings} baseEm={1} />
+              <div className="player-name" title={player.name}>
+                {/* Wraps at spaces, then shrinks to fit — works whatever the name order. */}
+                <FitText
+                  text={nameText(player)}
+                  maxRatio={isDoubles ? 0.9 : 0.55}
+                  capPx={nameCapPx}
+                  onFit={(px) => reportNameFit(`${team}-${idx}`, px)}
+                  style={{ fontWeight: settings.nameWeightFirst || "700" }}
+                />
               </div>
             </div>
           ))}
@@ -859,7 +898,7 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
 
         .team-row {
           display: grid;
-          grid-template-columns: ${showNames ? "4.6fr " : ""}${showAvatar ? "0.7fr " : ""}${showCountry ? "1fr " : ""}${showServer ? "0.5fr " : ""}${showSets ? `repeat(${setCount}, 0.8fr) ` : ""}${showPoints ? "1.4fr 0fr" : ""};
+          grid-template-columns: ${showNames ? `${FR.names}fr ` : ""}${showAvatar ? `${FR.avatar}fr ` : ""}${showCountry ? `${FR.country}fr ` : ""}${showServer ? `${FR.server}fr ` : ""}${showSets ? `repeat(${setCount}, ${FR.set}fr) ` : ""}${showPoints ? `${FR.points}fr 0fr` : ""};
           height: 100%;
           width: 100%;
           gap: 0;
@@ -902,23 +941,17 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
           display: flex;
           flex-direction: column;
           justify-content: space-around;
-          padding: 3px;
+          padding: 0;
           height: 100%;
           position: relative;
         }
 
         .player-name {
-          white-space: normal;
-          overflow: hidden;
-          word-wrap: break-word;
-          font-weight: bold;
           width: 100%;
+          height: 100%;
+          padding: 0.6vh 1vw;
           text-align: left;
-          font-size: clamp(1.9vh, 9.5vh, 19vh);
-          line-height: 1.1;
-          display: -webkit-box;
-          -webkit-line-clamp: ${match.format === "doubles" ? "2" : "3"};
-          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
 
         .server-cell {
@@ -939,8 +972,9 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
 
         .set-cell {
           font-weight: bold;
-          font-size: 10vh;
-          padding: 0 0.5vw;
+          font-size: ${setFont} !important;
+          line-height: 1;
+          padding: 0;
         }
 
         .points-cell {
@@ -964,7 +998,8 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
           display: flex;
           justify-content: center;
           align-items: center;
-          font-size: 0.9em;
+          font-size: ${pointsFont};
+          line-height: 1;
         }
 
         .points-cell .trophy-icon {

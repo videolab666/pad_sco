@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
-import { type Language, LANGUAGES, translations } from "@/lib/translations"
+import { DEFAULT_LANGUAGE, type Language, LANGUAGES, translations } from "@/lib/translations"
 import { createClientSupabaseClient } from "@/lib/supabase"
 import { logEvent } from "@/lib/error-logger"
 import { setGlobalLanguage } from "@/lib/log-i18n"
@@ -16,7 +16,7 @@ type LanguageContextType = {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("ru")
+  const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE)
   const [isLoaded, setIsLoaded] = useState(false)
 
   // Load language preference from database or localStorage

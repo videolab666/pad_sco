@@ -1,5 +1,8 @@
 export type Language = "ru" | "en" | "uk"
 
+/** Language used until a saved preference is known (fresh browser, TV, kiosk). */
+export const DEFAULT_LANGUAGE: Language = "uk"
+
 export const LANGUAGES: { [key in Language]: string } = {
   ru: "Русский",
   en: "English",

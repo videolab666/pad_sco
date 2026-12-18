@@ -1,4 +1,4 @@
-import type { Language } from "@/lib/translations"
+import { DEFAULT_LANGUAGE, type Language } from "@/lib/translations"
 
 const ru = {
   referee: "Судья", admin: "Администратор", player: "Игрок / зритель", workspace: "Рабочее место",
@@ -79,5 +79,5 @@ const uk: Copy = {
 }
 
 export function uiCopy(language: Language): Copy {
-  return ({ ru, en, uk })[language] ?? ru
+  return ({ ru, en, uk })[language] ?? ({ ru, en, uk })[DEFAULT_LANGUAGE]
 }

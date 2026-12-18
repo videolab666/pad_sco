@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useState } from "react"
 import { LanguageContext } from "@/contexts/language-context"
+import { DEFAULT_LANGUAGE } from "@/lib/translations"
 import { retrySyncNow, subscribeSyncState } from "@/lib/match-sync"
 import type { SyncState } from "@/lib/types"
 
@@ -13,8 +14,8 @@ const labels = {
 
 export function MatchSyncStatus({ matchId }: { matchId: string }) {
   const [state, setState] = useState<SyncState | null>(null)
-  const language = useContext(LanguageContext)?.language ?? "ru"
-  const text = labels[language as keyof typeof labels] ?? labels.ru
+  const language = useContext(LanguageContext)?.language ?? DEFAULT_LANGUAGE
+  const text = labels[language as keyof typeof labels] ?? labels[DEFAULT_LANGUAGE]
   useEffect(() => subscribeSyncState(matchId, setState), [matchId])
   if (!state || (!state.pendingCount && !state.deadLetterCount)) return null
   return (

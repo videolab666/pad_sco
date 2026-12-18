@@ -1,6 +1,6 @@
-import { type Language, translations } from "./translations"
+import { DEFAULT_LANGUAGE, type Language, translations } from "./translations"
 
-let _currentLang: Language = "ru"
+let _currentLang: Language = DEFAULT_LANGUAGE
 
 export const setGlobalLanguage = (lang: Language) => {
   _currentLang = lang

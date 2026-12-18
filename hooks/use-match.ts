@@ -14,7 +14,7 @@ import {
   updateMatch as persistMatch,
 } from "@/lib/match-storage"
 import { LanguageContext } from "@/contexts/language-context"
-import { translations } from "@/lib/translations"
+import { DEFAULT_LANGUAGE, translations } from "@/lib/translations"
 import { getMatchDisplaySnapshot, syncMatchCommand } from "@/lib/match-sync"
 
 export interface MatchUpdateOptions {
@@ -38,8 +38,8 @@ export interface UseMatchResult {
 
 export function useMatch(matchId: string): UseMatchResult {
   const languageContext = useContext(LanguageContext)
-  const language = languageContext?.language || "ru"
-  const t: any = translations[language as keyof typeof translations] || translations.ru
+  const language = languageContext?.language || DEFAULT_LANGUAGE
+  const t: any = translations[language as keyof typeof translations] || translations[DEFAULT_LANGUAGE]
 
   const [match, setMatch] = useState<any>(null)
   const [loading, setLoading] = useState(true)

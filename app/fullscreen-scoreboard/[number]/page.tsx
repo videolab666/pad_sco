@@ -11,7 +11,7 @@ import { getMatchDisplaySnapshot, syncMatchCommand } from "@/lib/match-sync"
 import { applyPointWithExtras } from "@/lib/apply-point"
 import { undoLastScoringEvent, verifyJournal } from "@/lib/match-undo"
 import { Maximize2, Minimize2, ArrowLeft, Clock } from "lucide-react"
-import { translations, type Language } from "@/lib/translations"
+import { DEFAULT_LANGUAGE, translations, type Language } from "@/lib/translations"
 import { getDefaultVmixSettings } from "@/lib/vmix-settings-storage"
 import { parseScoreboardSettings, sanitizeScoreboardSettings } from "@/lib/scoreboard-settings"
 import { VmixScoreboard } from "@/components/vmix-scoreboard"
@@ -106,7 +106,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   const [indicatorGradient, setIndicatorGradient] = useState(true);
   const [indicatorGradientFrom, setIndicatorGradientFrom] = useState("#7c2d12");
   const [indicatorGradientTo, setIndicatorGradientTo] = useState("#991b1b");
-  const [language, setLanguage] = useState<Language>("ru");
+  const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
   const showDebug = searchParams.get("debug") === "true";
   // Break-point indicator — shown on every scoreboard (Т1). Default on.
   const showBreakPoint = searchParams.get("showBreakPoint") !== "false";

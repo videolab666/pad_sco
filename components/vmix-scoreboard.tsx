@@ -977,6 +977,11 @@ function FullscreenLayout({ match, settings, matchOverLabel }: FullscreenLayoutP
           padding: 0;
         }
 
+        /* Thin divider between neighbouring set columns. */
+        .set-cell + .set-cell {
+          border-left: max(1px, 0.3vh) solid rgba(128, 128, 128, 0.45);
+        }
+
         .points-cell {
           font-weight: bold;
           font-size: 19.2vh;

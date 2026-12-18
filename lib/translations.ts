@@ -209,6 +209,7 @@ export type TranslationKeys = {
     playerB: string
     court: string
     noActiveMatches: string
+    noActiveMatch: string
     matchNotFound: string
     invalidCourt: string
     loadError: string
@@ -1440,6 +1441,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerB: "Игрок B",
       court: "Корт",
       noActiveMatches: "Нет активного матча на корте {number}",
+      noActiveMatch: "Нет активного матча",
       matchNotFound: "Матч не найден",
       invalidCourt: "Неверный номер корта",
       loadError: "Не удалось загрузить матч",
@@ -2669,6 +2671,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerB: "Player B",
       court: "Court",
       noActiveMatches: "No active match on court {number}",
+      noActiveMatch: "No active match",
       matchNotFound: "Match not found",
       invalidCourt: "Invalid court number",
       loadError: "Failed to load the match",
@@ -3898,6 +3901,7 @@ export const translations: { [key in Language]: TranslationKeys } = {
       playerB: "Гравець B",
       court: "Корт",
       noActiveMatches: "Немає активного матчу на корті {number}",
+      noActiveMatch: "Немає активного матчу",
       matchNotFound: "Матч не знайдено",
       invalidCourt: "Невірний номер корту",
       loadError: "Не вдалося завантажити матч",

@@ -462,6 +462,8 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
     }
   }, [match, settingsLoaded]) // Зависимость от match и settingsLoaded гарантирует, что эффект сработает после загрузки данных и настроек
 
+  const courtLabel = `${getTranslation("scoreboard.court", "Court", language)} ${courtNumber}`
+
   // "No active match on court N" (or "Match not found" for /c/{code} links).
   const noMatchText = () =>
     matchId
@@ -682,7 +684,15 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   } else if (error) {
     content = (
       <div className="flex items-center justify-center h-full w-full bg-black" style={{ gridRow: "1 / -1" }}>
-        <div className="text-red-500 text-2xl p-8 text-center">{error}</div>
+        {isTile && !matchId ? (
+          // TV tile: the court number, large, and a short note under it.
+          <div className="text-center">
+            <div className="tile-court-label">{courtLabel}</div>
+            <div className="tile-empty-text">{getTranslation("scoreboard.noActiveMatch", "No active match", language)}</div>
+          </div>
+        ) : (
+          <div className="text-red-500 text-2xl p-8 text-center">{error}</div>
+        )}
       </div>
     )
   } else if (!match || !settingsLoaded) {
@@ -750,6 +760,10 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
 
     content = (
       <>
+        {isTile ? (
+          // TV tile: just the court number, sized to the tile.
+          <div className="header tile-header">{courtLabel}</div>
+        ) : (
         <div className="header">
           <div className="flex items-center">
             {!isTile && (
@@ -789,6 +803,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
             </button>}
           </div>
         </div>
+        )}
 
         <VmixScoreboard
           match={match}
@@ -840,6 +855,31 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
           color: white;
           border-bottom: 1px solid #333;
           max-height: 5vh;
+        }
+
+        .tile-header {
+          max-height: none;
+          height: 9vh;
+          padding: 0 1.5vw;
+          font-size: 6vh;
+          font-weight: 700;
+          line-height: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          justify-content: flex-start;
+        }
+
+        .tile-court-label {
+          color: #fff;
+          font-size: 16vh;
+          font-weight: 800;
+          line-height: 1.05;
+        }
+
+        .tile-empty-text {
+          color: #f87171;
+          font-size: 6vh;
+          line-height: 1.2;
         }
 
         .fullscreen-button {

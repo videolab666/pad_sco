@@ -4,7 +4,9 @@
 export const DEFAULT_TV_COURTS = [1, 2, 3, 4]
 export const MAX_TV_COURTS = 9
 const MIN_COURT = 1
-const MAX_COURT = 10 // same range the court scoreboard accepts
+export const MAX_COURT = 10 // same range the court scoreboard accepts
+/** Court choice remembered per device (TV), used when the URL has no ?courts. */
+export const TV_COURTS_STORAGE_KEY = "tv_courts"
 
 /** "1,2,5" → [1, 2, 5]. Invalid / duplicate entries are dropped; empty → default. */
 export function parseTvCourts(raw: string | null | undefined): number[] {
@@ -36,4 +38,16 @@ export function tvTileUrl(court: number, params: URLSearchParams): string {
   tileParams.delete("autoFullscreen")
   tileParams.set("tile", "1")
   return `/fullscreen-scoreboard/${court}?${tileParams.toString()}`
+}
+
+/** [3, 1, 2] → "1,2,3" (the ?courts value / stored choice). */
+export function formatTvCourts(courts: number[]): string {
+  return [...courts].sort((a, b) => a - b).join(",")
+}
+
+/** Toggle a court in the selection; adding stops at MAX_TV_COURTS. */
+export function toggleTvCourt(courts: number[], court: number): number[] {
+  if (courts.includes(court)) return courts.filter((c) => c !== court)
+  if (courts.length >= MAX_TV_COURTS) return courts
+  return [...courts, court].sort((a, b) => a - b)
 }

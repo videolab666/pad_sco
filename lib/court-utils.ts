@@ -66,7 +66,11 @@ export const formatVmixData = (match: any) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getMatchByCourtNumber = async (
   courtNumber: any,
-  options: { includeCompletedFallback?: boolean } = {},
+  options: {
+    includeCompletedFallback?: boolean
+    /** Completed fallback only: skip matches created longer ago than this. */
+    completedMaxAgeHours?: number
+  } = {},
 ) => {
   const includeCompletedFallback = options.includeCompletedFallback !== false
   try {
@@ -126,11 +130,16 @@ export const getMatchByCourtNumber = async (
         const controller2 = new AbortController()
         const timeoutId2 = setTimeout(() => controller2.abort(), 5000) // 5 секунд таймаут
 
-        const { data: completedData, error: completedError } = await supabase
+        let completedQuery = supabase
           .from("matches")
           .select("*")
           .eq("court_number", courtNum)
           .eq("is_completed", true)
+        if (options.completedMaxAgeHours && options.completedMaxAgeHours > 0) {
+          const since = new Date(Date.now() - options.completedMaxAgeHours * 3600_000).toISOString()
+          completedQuery = completedQuery.gte("created_at", since)
+        }
+        const { data: completedData, error: completedError } = await completedQuery
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle()

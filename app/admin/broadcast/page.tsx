@@ -11,7 +11,7 @@ export default function BroadcastPage() {
   return (
     <WorkspacePage title={copy.broadcasts} description={copy.broadcastDescription}>
       <div className="mb-4">
-        <WorkspaceCard href="/tv?courts=1,2,3,4" title={copy.tvWall} description={copy.tvWallDescription} icon={<MonitorPlay size={20} aria-hidden="true" />} />
+        <WorkspaceCard href="/tv" title={copy.tvWall} description={copy.tvWallDescription} icon={<MonitorPlay size={20} aria-hidden="true" />} />
       </div>
       <CourtsList technical />
     </WorkspacePage>

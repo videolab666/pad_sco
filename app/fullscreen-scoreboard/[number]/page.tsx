@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { getActiveMatchByCourtNumber } from "@/lib/court-utils"
+import { getActiveMatchByCourtNumber, getMatchByCourtNumber } from "@/lib/court-utils"
 import { isMatchOnCourt } from "@/lib/court-match-guard"
 import { logEvent } from "@/lib/error-logger"
 import { subscribeToMatchUpdates } from "@/lib/match-storage"
@@ -17,6 +17,9 @@ import { parseScoreboardSettings, sanitizeScoreboardSettings } from "@/lib/score
 import { VmixScoreboard } from "@/components/vmix-scoreboard"
 import { CourtMediaLayer } from "@/components/media-overlay"
 import type { ScoreboardSettings } from "@/lib/scoreboard-settings"
+
+/** How old a finished match may be to still be shown when the court is idle. */
+const LAST_RESULT_MAX_AGE_HOURS = 12
 
 type FullscreenScoreboardParams = {
   params: Promise<{
@@ -48,6 +51,9 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   // не отрендерил первый setMatch) — второй клик обязан брать базу из ref,
   // иначе оптимистика перезаписывает первое очко вторым (фикс 2026-09-04).
   const latestMatchRef = useRef<any>(null);
+  // The court's last finished match, shown while no match is live. Display
+  // only: hotkeys (incl. undo) must never edit a match from the past.
+  const historicalRef = useRef(false);
   useEffect(() => {
     latestMatchRef.current = match;
   }, [match]);
@@ -148,6 +154,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
   // Undo last score change
   const handleUndoScoreChange = async () => {
     const base = latestMatchRef.current ?? match;
+    if (historicalRef.current) return;
     if (!base || !isOnThisCourt(base) || !verifyJournal(base).canUndo) return;
     const undone = undoLastScoringEvent(base);
     undone.revision = base.revision;
@@ -482,8 +489,10 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
         }
 
         logEvent("info", `Fullscreen Scoreboard: начало загрузки матча на корте ${courtNumber}`, "fullscreen-scoreboard")
-        matchData = await getActiveMatchByCourtNumber(courtNumber)
+        // Live match first; otherwise the court's latest result (recent only).
+        matchData = await getMatchByCourtNumber(courtNumber, { completedMaxAgeHours: LAST_RESULT_MAX_AGE_HOURS })
       }
+      historicalRef.current = !matchId && matchData?.isCompleted === true
 
       if (matchData) {
         // Проверяем, изменился ли ID матча
@@ -571,6 +580,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
         return // устаревшее эхо: локальная оптимистика свежее
       }
 
+      if (updatedMatch.isCompleted !== true) historicalRef.current = false
       latestMatchRef.current = updatedMatch
       setMatch(updatedMatch)
       setIsCompletedMatch(updatedMatch.isCompleted === true)
@@ -628,6 +638,7 @@ export default function FullscreenScoreboard({ params, matchId }: FullscreenScor
           }
 
           // Обновляем данные и подписываемся на новый матч
+          historicalRef.current = false
           setMatch(newMatchData)
           latestMatchRef.current = newMatchData
           setLastMatchId(newMatchData.id)

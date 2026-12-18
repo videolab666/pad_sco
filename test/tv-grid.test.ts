@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { parseTvCourts, tvGridSize, tvTileUrl } from "../lib/tv-grid"
+import { formatTvCourts, parseTvCourts, toggleTvCourt, tvGridSize, tvTileUrl } from "../lib/tv-grid"
 
 describe("parseTvCourts", () => {
   it("defaults to courts 1-4", () => {
@@ -37,5 +37,17 @@ describe("tvTileUrl", () => {
     expect(params.get("language")).toBe("uk")
     expect(params.has("courts")).toBe(false)
     expect(params.has("autoFullscreen")).toBe(false)
+  })
+})
+
+describe("court selection", () => {
+  it("formats sorted", () => {
+    expect(formatTvCourts([3, 1, 2])).toBe("1,2,3")
+  })
+
+  it("toggles courts and caps at 9", () => {
+    expect(toggleTvCourt([1, 2], 2)).toEqual([1])
+    expect(toggleTvCourt([1, 3], 2)).toEqual([1, 2, 3])
+    expect(toggleTvCourt([1, 2, 3, 4, 5, 6, 7, 8, 9], 10)).toHaveLength(9)
   })
 })

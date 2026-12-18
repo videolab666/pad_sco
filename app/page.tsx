@@ -7,10 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MatchList } from "@/components/match-list"
 import { SupabaseStatus } from "@/components/supabase-status"
 import { OfflineNotice } from "@/components/offline-notice"
-import { Users, History } from "lucide-react"
+import { Users, History, MonitorPlay } from "lucide-react"
 import { CourtsList } from "@/components/courts-list"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useLanguage } from "@/contexts/language-context"
+import { uiCopy } from "@/lib/ui-copy"
 
 const PASSWORD = "111";
 const AUTH_KEY = "main_page_auth";
@@ -29,7 +30,8 @@ function isAuthValid() {
 }
 
 export default function HomePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = uiCopy(language);
   const [authorized, setAuthorized] = React.useState(false);
   const [checkingAuth, setCheckingAuth] = React.useState(true);
   const [password, setPassword] = React.useState("");
@@ -157,6 +159,22 @@ export default function HomePage() {
       <div className="mb-6">
         <CourtsList />
       </div>
+
+      {/* ТВ-табло: счёт нескольких кортов на одном экране */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>{copy.tvWall}</CardTitle>
+          <CardDescription>{copy.tvWallDescription}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href="/tv" className="block">
+            <Button className="w-full shadow-md bg-gradient-to-r from-[#1164a5] to-[#0875c9] text-white">
+              <MonitorPlay className="h-4 w-4 mr-2" />
+              {copy.tvOpen}
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
 
       {/* Присоединиться к матчу - перемещен под статус кортов */}
       <Card className="mb-6">
